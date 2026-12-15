@@ -16,6 +16,7 @@
 * Fix `sample(m)` of the SymPy factory distributions that use a scipy class, such as `Beta`. It failed for more than one row, and now returns one draw for each row in each of the `m` samples, as the other distributions do (PR #446)
 * Fix `NGBClassifier(Dist=BetaBernoulli)`, which raised `ValueError` on binary labels because the classifier counted the classes as `n_params + 1`. Classification distributions now have an `n_classes` attribute, which `k_categorical` and the SymPy factory set and which defaults to `n_params + 1` for other subclasses (PR #448)
 * Fix `LogitNormal.mean()`, and so `predict()`, which averaged 1000 random draws and gave a different value on each call. It is now computed by quadrature, is the same on every call, and is accurate to about 1e-14. The `make_distribution` docstring now warns that a regression distribution with neither `scipy_dist_cls` nor `mean_fn` gets the same random mean (PR #449)
+* Fix the starting (marginal) fit of `Cauchy` and `CauchyFixedVar`, which used 3 degrees of freedom instead of 1. `TFixedDf.fit` and `TFixedDfFixedVar.fit` now use the `fixed_df` of the class they are called on, so subclasses with their own `fixed_df` also start from the right fit. The starting fit of `TFixedDfFixedVar` and `CauchyFixedVar` now also holds the scale at 1, as the model does (PR #450)
 
 ### Documentation and CI
 

@@ -24,16 +24,22 @@ class _CompatTree(_sklearn_tree.Tree):  # pylint: disable=too-few-public-methods
 
     def __setstate__(self, state):
         nodes = state.get("nodes")
+        target = getattr(_sklearn_tree, "NODE_DTYPE", None)
         if (
             nodes is not None
             and nodes.dtype.names is not None
-            and "missing_go_to_left" not in nodes.dtype.names
+            and target is not None
+            and nodes.dtype != target
         ):
-            new_dtype = np.dtype(nodes.dtype.descr + [("missing_go_to_left", "u1")])
-            new_nodes = np.zeros(nodes.shape, dtype=new_dtype)
-            for name in nodes.dtype.names:
-                new_nodes[name] = nodes[name]
-            new_nodes["missing_go_to_left"] = 1  # default: send missing values left
+            # Rebuild the node array in the layout of the running scikit-learn,
+            # copying fields by name. Newer versions add fields (and may reorder
+            # them), so appending to the old dtype would not match.
+            new_nodes = np.zeros(nodes.shape, dtype=target)
+            for name in target.names:
+                if name in nodes.dtype.names:
+                    new_nodes[name] = nodes[name]
+            if "missing_go_to_left" not in nodes.dtype.names:
+                new_nodes["missing_go_to_left"] = 1  # send missing values left
             state = {**state, "nodes": new_nodes}
         super().__setstate__(state)
 
@@ -49,13 +55,13 @@ def _make_compat_tree_module():
 
 def _to_proper_tree(compat_tree):
     """Re-wrap a _CompatTree as a standard sklearn Tree (same state, proper type)."""
-    state = compat_tree.__getstate__()
-    n_classes = compat_tree.n_classes
-    if isinstance(n_classes, int):
-        n_classes = np.array([n_classes], dtype=np.intp)
-    proper = _sklearn_tree.Tree(  # pylint: disable=c-extension-no-member
-        compat_tree.n_features, n_classes.copy(), compat_tree.n_outputs
-    )
+    # __reduce__ returns the constructor arguments of the running scikit-learn
+    # (newer versions add ``n_categories``), so we need not hard-code them.
+    _, args, state = compat_tree.__reduce__()
+    args = tuple(a.copy() if isinstance(a, np.ndarray) else a for a in args)
+    if isinstance(args[1], int):
+        args = (args[0], np.array([args[1]], dtype=np.intp), *args[2:])
+    proper = _sklearn_tree.Tree(*args)  # pylint: disable=c-extension-no-member
     proper.__setstate__(state)
     return proper
 

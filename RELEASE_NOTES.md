@@ -4,6 +4,10 @@
 
 <!-- Each PR adds one line to a section below. Add a "### Breaking changes" section for PRs with the `breaking` label. At release time, change this heading to the version number and start a new "Unreleased" section above it. See CONTRIBUTING.md. -->
 
+## Version 0.6.2
+
+A `NegativeBinomial` distribution, fixes for `T`, `Cauchy`, `LogitNormal`, `NGBClassifier` and saving models that use SymPy factory distributions, and a fix for `load_ngboost_model` with scikit-learn 1.10.
+
 ### New features
 
 * Add the `NegativeBinomial` distribution for overdispersed counts, built with the SymPy factory. Its parameters are the mean `mu` and the dispersion `n`, and its variance is `mu + mu**2 / n` (issue #281, PR #446)

@@ -8,6 +8,10 @@
 
 * Fix `staged_pred_dist`, `staged_predict` and `staged_predict_proba` for a list or a pandas DataFrame `X`. They failed with an `AttributeError` or a `KeyError`, because they did not check `X` as `predict` does (PR #455)
 
+### Documentation and CI
+
+* Fix the tuning guide and `examples/multivariate_normal.py`, which predicted with `max_iter=ngb.best_val_loss_itr` and so used one tree fewer than the model with the lowest validation loss. `best_val_loss_itr` is a 0-based index: use `max_iter=ngb.best_val_loss_itr + 1` in your own code. The docstrings of `fit` and `partial_fit` now say this (PR #471)
+
 ## Version 0.6.2
 
 A `NegativeBinomial` distribution, fixes for `T`, `Cauchy`, `LogitNormal`, `NGBClassifier` and saving models that use SymPy factory distributions, and a fix for `load_ngboost_model` with scikit-learn 1.10.

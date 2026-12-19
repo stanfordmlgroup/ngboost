@@ -4,6 +4,18 @@
 
 <!-- Each PR adds one line to a section below. Add a "### Breaking changes" section for PRs with the `breaking` label. At release time, change this heading to the version number and start a new "Unreleased" section above it. See CONTRIBUTING.md. -->
 
+### Bug fixes
+
+* Fix `staged_pred_dist`, `staged_predict` and `staged_predict_proba` for a list or a pandas DataFrame `X`. They failed with an `AttributeError` or a `KeyError`, because they did not check `X` as `predict` does (PR #455)
+
+### Documentation and CI
+
+* Fix the tuning guide and `examples/multivariate_normal.py`, which predicted with `max_iter=ngb.best_val_loss_itr` and so used one tree fewer than the model with the lowest validation loss. `best_val_loss_itr` is a 0-based index: use `max_iter=ngb.best_val_loss_itr + 1` in your own code. The docstrings of `fit` and `partial_fit` now say this (PR #471)
+
+## Version 0.6.2
+
+A `NegativeBinomial` distribution, fixes for `T`, `Cauchy`, `LogitNormal`, `NGBClassifier` and saving models that use SymPy factory distributions, and a fix for `load_ngboost_model` with scikit-learn 1.10.
+
 ### New features
 
 * Add the `NegativeBinomial` distribution for overdispersed counts, built with the SymPy factory. Its parameters are the mean `mu` and the dispersion `n`, and its variance is `mu + mu**2 / n` (issue #281, PR #446)
@@ -14,12 +26,15 @@
 * Fix `T`, whose default fits failed after a few dozen iterations, because df grew until `exp` overflowed. The error was `ValueError: The fit diverged` in 0.6.1 and `ValueError: Input y contains NaN` before. df is now capped at `T.max_df` (1000), and `TLogScore` uses the exact Fisher information instead of a 100-draw Monte Carlo estimate, so `T` fits are about three times as fast and reproducible with `random_state`. The docstrings of the T classes no longer call loc and scale the mean and standard deviation (issue #275, PR #443)
 * Fix saving models that use a distribution made with the SymPy factory (`Beta`, `BetaBernoulli`, `BetaBinomial`, `BetaBinomialEstN`, `LogitNormal` or a user's own) with pickle, joblib and skops. The generated classes reported `ngboost.distns.sympy_utils` as their module, so saving failed with a `PicklingError`. `make_distribution` and `make_sympy_log_score` now set the module of a class to the module that creates it, and take a new `module` argument (PR #445)
 * Fix `sample(m)` of the SymPy factory distributions that use a scipy class, such as `Beta`. It failed for more than one row, and now returns one draw for each row in each of the `m` samples, as the other distributions do (PR #446)
+* Fix `NGBClassifier(Dist=BetaBernoulli)`, which raised `ValueError` on binary labels because the classifier counted the classes as `n_params + 1`. Classification distributions now have an `n_classes` attribute, which `k_categorical` and the SymPy factory set and which defaults to `n_params + 1` for other subclasses (PR #448)
+* Fix `LogitNormal.mean()`, and so `predict()`, which averaged 1000 random draws and gave a different value on each call. It is now computed by quadrature, is the same on every call, and is accurate to about 1e-14. The `make_distribution` docstring now warns that a regression distribution with neither `scipy_dist_cls` nor `mean_fn` gets the same random mean (PR #449)
+* Fix the starting (marginal) fit of `Cauchy` and `CauchyFixedVar`, which used 3 degrees of freedom instead of 1. `TFixedDf.fit` and `TFixedDfFixedVar.fit` now use the `fixed_df` of the class they are called on, so subclasses with their own `fixed_df` also start from the right fit. The starting fit of `TFixedDfFixedVar` and `CauchyFixedVar` now also holds the scale at 1, as the model does (PR #450)
+* Fix `load_ngboost_model` with scikit-learn 1.10, which raised `TypeError` because the tree node array has new fields (`left_cat_bitset`, `split_kind`) in a different order and `Tree` takes a new `n_categories` argument. The node array is now rebuilt in the layout of the installed scikit-learn, and the tree is rebuilt with the arguments of its own `__reduce__` (PR #472)
 
 ### Documentation and CI
 
 * Add `AGENTS.md`, which gives AI coding agents the steps to review, merge and write PRs and to prepare a release. `CLAUDE.md` loads it in Claude Code (PR #470)
 * The distribution tables of the user guide now list every distribution in `ngboost.distns`, with the keys of `params`, the scores and a reference for each, and notes on fixed parameters and on names that differ from `scipy.stats` (PR #447)
-* Fix the tuning guide and `examples/multivariate_normal.py`, which predicted with `max_iter=ngb.best_val_loss_itr` and so used one tree fewer than the model with the lowest validation loss. `best_val_loss_itr` is a 0-based index: use `max_iter=ngb.best_val_loss_itr + 1` in your own code. The docstrings of `fit` and `partial_fit` now say this (PR #471)
 
 ## Version 0.6.1
 

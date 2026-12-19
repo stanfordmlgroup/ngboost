@@ -14,11 +14,14 @@ from sklearn.model_selection import GridSearchCV
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 from sklearn.tree import DecisionTreeRegressor
+from sklearn.utils import check_random_state
 from sklearn.utils.validation import check_is_fitted
 
 from ngboost import NGBClassifier, NGBRegressor, NGBSurvival
 from ngboost.distns import (
     Bernoulli,
+    BetaBernoulli,
+    ClassificationDistn,
     Exponential,
     LogNormal,
     MultivariateNormal,
@@ -264,6 +267,30 @@ def test_classifier_rejects_label_count_mismatch(breast_cancer_data):
         ngb.fit(x_train, y_train)
 
 
+def test_classification_distns_set_n_classes():
+    class TwoParams(ClassificationDistn):
+        n_params = 2
+
+    assert Bernoulli.n_classes == 2
+    assert k_categorical(4).n_classes == 4
+    assert BetaBernoulli.n_classes == 2
+    assert TwoParams.n_classes == 3
+
+
+def test_classifier_beta_bernoulli_binary_labels():
+    # BetaBernoulli has 2 parameters for 2 classes, so NGBClassifier must not
+    # count the classes as n_params + 1.
+    rng = np.random.default_rng(7)
+    X = rng.normal(size=(100, 3))
+    Y = np.where(X[:, 0] + rng.normal(size=100) > 0, "yes", "no")
+    ngb = NGBClassifier(Dist=BetaBernoulli, n_estimators=5, verbose=False)
+    ngb.fit(X, Y)
+
+    assert list(ngb.classes_) == ["no", "yes"]
+    assert set(ngb.predict(X)) <= {"no", "yes"}
+    assert ngb.predict_proba(X).shape == (100, 2)
+
+
 def test_classifier_refit_matches_fresh_fit():
     # NGBClassifier.fit encodes the labels and must still go through
     # NGBoost.fit, which resets the random stream and the validation metadata.
@@ -288,6 +315,33 @@ def test_classifier_refit_matches_fresh_fit():
 
     model.fit(X, np.where(Y == "yes", 1, 0))
     assert list(model.classes_) == [0, 1]
+
+
+@pytest.mark.parametrize("classifier", [False, True])
+@pytest.mark.parametrize("input_type", ["list", "dataframe", "csr"])
+def test_staged_predictions_accept_prediction_input_types(classifier, input_type):
+    rng = check_random_state(12)
+    X = rng.normal(size=(30, 3))
+    y = (X[:, 0] > 0).astype(int) if classifier else X[:, 0] + rng.normal(size=30)
+    estimator = NGBClassifier if classifier else NGBRegressor
+    model = estimator(n_estimators=3, verbose=False, random_state=1).fit(X, y)
+    converted = {
+        "list": X.tolist(),
+        "dataframe": pd.DataFrame(X),
+        "csr": sparse.csr_matrix(X),
+    }[input_type]
+
+    stages = model.staged_predict(converted)
+    assert len(stages) == len(model.base_models)
+    for iteration, prediction in enumerate(stages, start=1):
+        np.testing.assert_allclose(prediction, model.predict(X, max_iter=iteration))
+    if classifier:
+        for iteration, probabilities in enumerate(
+            model.staged_predict_proba(converted), start=1
+        ):
+            np.testing.assert_allclose(
+                probabilities, model.predict_proba(X, max_iter=iteration)
+            )
 
 
 # TODO: This is non-deterministic in the model fitting

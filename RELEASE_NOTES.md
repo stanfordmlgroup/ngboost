@@ -7,6 +7,7 @@
 ### Bug fixes
 
 * Fix `staged_pred_dist`, `staged_predict` and `staged_predict_proba` for a list or a pandas DataFrame `X`. They failed with an `AttributeError` or a `KeyError`, because they did not check `X` as `predict` does (PR #455)
+* Fix `feature_importances_`, which returned NaN for a distribution parameter whose trees never split. It now returns zero importances for that parameter (issue #453, PR #454)
 
 ### Documentation and CI
 

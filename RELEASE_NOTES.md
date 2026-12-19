@@ -4,6 +4,10 @@
 
 <!-- Each PR adds one line to a section below. Add a "### Breaking changes" section for PRs with the `breaking` label. At release time, change this heading to the version number and start a new "Unreleased" section above it. See CONTRIBUTING.md. -->
 
+### Bug fixes
+
+* Fix `staged_pred_dist`, `staged_predict` and `staged_predict_proba` for a list or a pandas DataFrame `X`. They failed with an `AttributeError` or a `KeyError`, because they did not check `X` as `predict` does (PR #455)
+
 ## Version 0.6.2
 
 A `NegativeBinomial` distribution, fixes for `T`, `Cauchy`, `LogitNormal`, `NGBClassifier` and saving models that use SymPy factory distributions, and a fix for `load_ngboost_model` with scikit-learn 1.10.

@@ -12,6 +12,7 @@
 ### Documentation and CI
 
 * Fix the tuning guide and `examples/multivariate_normal.py`, which predicted with `max_iter=ngb.best_val_loss_itr` and so used one tree fewer than the model with the lowest validation loss. `best_val_loss_itr` is a 0-based index: use `max_iter=ngb.best_val_loss_itr + 1` in your own code. The docstrings of `fit` and `partial_fit` now say this (PR #471)
+* Release tags now have the version that is on PyPI. The release PR no longer adds `dev` to the version in `pyproject.toml`, so a build from a tag gives that release and not a development version (issue #474, PR #475)
 
 ## Version 0.6.2
 

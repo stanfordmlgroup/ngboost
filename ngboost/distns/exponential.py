@@ -68,7 +68,8 @@ class Exponential(RegressionDistn):
         self.scale = np.exp(params[0])
         self.dist = dist(scale=self.scale)
 
-    # should implement a `sample()` method
+    def sample(self, m):
+        return np.array([self.rvs() for _ in range(m)])
 
     @property
     def params(self):

@@ -580,3 +580,11 @@ def test_factory_scipy_expression_needs_fit_fn():
             scipy_dist_cls=scipy.stats.nbinom,
             scipy_kwarg_map={"n": n, "p": n / (n + mu)},
         )
+
+
+@pytest.mark.parametrize("dist", [Gamma, LogNormal, Exponential])
+def test_sample_shape(dist: Distn):
+    n = 4
+    params = np.zeros((dist.n_params, n))
+    draws = dist(params).sample(7)
+    assert draws.shape == (7, n)

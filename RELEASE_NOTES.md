@@ -4,6 +4,10 @@
 
 <!-- Each PR adds one line to a section below. Add a "### Breaking changes" section for PRs with the `breaking` label. At release time, change this heading to the version number and start a new "Unreleased" section above it. See CONTRIBUTING.md. -->
 
+### Bug fixes
+
+* Add the missing `sample` method to `LogNormal` and `Exponential`. `pred_dist(X).sample(m)` failed with an `AttributeError` for these distributions (PR #XXX)
+
 ## Version 0.7.0
 
 Removes `load_ngboost_model`, which could run code from an untrusted model file, and stops support for pickle as a file format. Also fixes staged predictions for list and DataFrame inputs and NaN values in `feature_importances_`.

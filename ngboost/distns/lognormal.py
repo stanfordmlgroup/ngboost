@@ -128,7 +128,8 @@ class LogNormal(RegressionDistn):
         )
         return self.sigma
 
-    # should implmenent a `sample()` method
+    def sample(self, m):
+        return np.array([self.rvs() for _ in range(m)])
 
     @property
     def params(self):

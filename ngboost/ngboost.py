@@ -192,7 +192,7 @@ class NGBoost:
         for i, (models, s, col_idx) in enumerate(
             zip(self.base_models, self.scalings, self.col_idxs)
         ):
-            if max_iter and i == max_iter:
+            if max_iter is not None and i == max_iter:
                 break
             resids = np.array([model.predict(X[:, col_idx]) for model in models]).T
             params -= self.learning_rate * resids * s
@@ -785,6 +785,8 @@ class NGBoost:
         """
         X = check_array(X, accept_sparse=True, ensure_all_finite="allow-nan")
         predictions = []
+        if max_iter == 0:
+            return predictions
         m, n = X.shape
         params = np.ones((m, self._dist_class.n_params)) * self.init_params
         for i, (models, s, col_idx) in enumerate(

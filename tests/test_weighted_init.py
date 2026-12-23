@@ -16,7 +16,7 @@ from ngboost.distns import (
     Weibull,
     k_categorical,
 )
-from ngboost.distns.normal import NormalFixedVar
+from ngboost.distns.normal import NormalFixedMean, NormalFixedVar
 
 
 @pytest.mark.parametrize(
@@ -24,6 +24,7 @@ from ngboost.distns.normal import NormalFixedVar
     [
         (Normal, lambda rng, n: rng.normal(size=n), 1e-10),
         (NormalFixedVar, lambda rng, n: rng.normal(size=n), 1e-10),
+        (NormalFixedMean, lambda rng, n: rng.normal(size=n), 1e-10),
         (LogNormal, lambda rng, n: rng.lognormal(size=n), 1e-10),
         (Exponential, lambda rng, n: rng.exponential(size=n), 1e-10),
         (HalfNormal, lambda rng, n: np.abs(rng.normal(size=n)), 1e-10),

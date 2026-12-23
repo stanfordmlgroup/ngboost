@@ -193,7 +193,7 @@ class NGBoost:
         for i, (models, s, col_idx) in enumerate(
             zip(self.base_models, self.scalings, self.col_idxs)
         ):
-            if max_iter and i == max_iter:
+            if max_iter is not None and i == max_iter:
                 break
             resids = np.array([model.predict(X[:, col_idx]) for model in models]).T
             params -= self.learning_rate * resids * s
@@ -359,6 +359,12 @@ class NGBoost:
 
         Output:
             A fit NGBRegressor object
+
+        With a validation set, fit stores the validation loss of each boosting iteration
+        in evals_result["val"]. It sets best_val_loss_itr to the 0-based index of the
+        iteration with the lowest validation loss. The model at that iteration has
+        best_val_loss_itr + 1 trees. To predict with it, pass
+        max_iter=best_val_loss_itr + 1 to predict or pred_dist.
         """
 
         # Rebuild from Dist and Score so that changes from set_params take effect
@@ -366,6 +372,7 @@ class NGBoost:
         self.base_models = []
         self.scalings = []
         self.col_idxs = []
+        self.init_params = None
         # Start a fresh random stream on every fit so that refitting with an
         # integer random_state gives the same model
         self._rng = check_random_state(self.random_state)
@@ -432,6 +439,14 @@ class NGBoost:
 
         Output:
             A fit NGBRegressor object
+
+        With a validation set, partial_fit stores the validation loss of each boosting
+        iteration of this call in evals_result["val"]. It sets best_val_loss_itr to the
+        0-based index of the iteration with the lowest validation loss. The index counts
+        all the trees of the model, including the trees from earlier calls. The model at
+        that iteration has best_val_loss_itr + 1 trees. To predict with it, pass
+        max_iter=best_val_loss_itr + 1 to predict or pred_dist. If the model had trees
+        before this call, best_val_loss_itr is not an index into evals_result["val"].
         """
 
         if len(self.base_models) != len(self.scalings) or len(self.base_models) != len(
@@ -517,7 +532,8 @@ class NGBoost:
         self.n_features = X.shape[1]
 
         loss_list = []
-        self.fit_init_params_to_marginal(Y, sample_weight=sample_weight)
+        if self.init_params is None:
+            self.fit_init_params_to_marginal(Y, sample_weight=sample_weight)
 
         params = self.pred_param(X)
 
@@ -770,7 +786,10 @@ class NGBoost:
         Output:
             A list of NGBoost distribution objects, one per boosting stage up to max_iter
         """
+        X = check_array(X, accept_sparse=True, ensure_all_finite="allow-nan")
         predictions = []
+        if max_iter == 0:
+            return predictions
         m, n = X.shape
         params = np.ones((m, self._dist_class.n_params)) * self.init_params
         for i, (models, s, col_idx) in enumerate(
@@ -862,8 +881,12 @@ class NGBoost:
         all_params_importances = np.average(
             all_params_importances, axis=1, weights=self.scalings
         )
-        return all_params_importances / np.sum(
-            all_params_importances, axis=1, keepdims=True
+        totals = np.sum(all_params_importances, axis=1, keepdims=True)
+        return np.divide(
+            all_params_importances,
+            totals,
+            out=np.zeros_like(all_params_importances),
+            where=totals != 0,
         )
 
     def _get_feature_importance(self, tree, tree_index):

@@ -4,7 +4,8 @@ from typing import Tuple
 import numpy as np
 import pytest
 import scipy.stats
-from scipy.stats import multivariate_normal
+import sympy as sp
+from scipy.stats import multivariate_normal, norm
 from sklearn.datasets import fetch_california_housing, load_breast_cancer
 from sklearn.model_selection import train_test_split
 from sklearn.tree import DecisionTreeRegressor
@@ -12,6 +13,7 @@ from sklearn.tree import DecisionTreeRegressor
 from ngboost import NGBClassifier, NGBRegressor, NGBSurvival, distns
 from ngboost.distns import (
     Bernoulli,
+    Beta,
     Cauchy,
     ClassificationDistn,
     Distn,
@@ -20,6 +22,7 @@ from ngboost.distns import (
     HalfNormal,
     LogNormal,
     MultivariateNormal,
+    NegativeBinomial,
     Normal,
     NormalFixedMean,
     NormalFixedVar,
@@ -31,6 +34,8 @@ from ngboost.distns import (
     k_categorical,
 )
 from ngboost.distns.cauchy import CauchyFixedVar
+from ngboost.distns.sympy_utils import make_distribution
+from ngboost.manifold import manifold
 from ngboost.scores import CRPScore, LogScore, Score
 
 # test all the dist methods and score implementation methods,#
@@ -74,21 +79,7 @@ def classification_data():
         LogNormal,
         Exponential,
         Gamma,
-        # This case fails for both learners, so the marker is strict: if T starts
-        # to pass, the run fails and the marker has to go. Only a ValueError
-        # counts as the expected failure.
-        pytest.param(
-            T,
-            marks=pytest.mark.xfail(
-                reason=(
-                    "NGBRegressor(Dist=T) raises a ValueError: the natural "
-                    "gradient for log df runs away as df grows, and the "
-                    "gradient goes to NaN (#275)"
-                ),
-                raises=ValueError,
-                strict=True,
-            ),
-        ),
+        T,
         TFixedDf,
         TFixedDfFixedVar,
         Cauchy,
@@ -110,6 +101,38 @@ def test_dists_runs_on_examples_logscore(dist: Distn, learner, regression_data):
     y_pred = ngb.predict(X_test)
     y_dist = ngb.pred_dist(X_test)
     # TODO: test properties of output
+
+
+# Before df was capped, df ran away to infinity on these data within 60
+# iterations, exp(log df) overflowed and the fit failed with NaN gradients
+@pytest.mark.parametrize("units", [1.0, 1e4])
+def test_t_df_stays_finite(units):
+    rng = np.random.default_rng(0)
+    X = rng.uniform(-1, 1, size=(500, 3))
+    y = np.sin(np.pi * X[:, 0]) + X[:, 1] + 0.5 * rng.standard_t(5, size=500)
+    ngb = NGBRegressor(Dist=T, n_estimators=100, verbose=False, random_state=0)
+    ngb.fit(X, units * y)
+    df = ngb.pred_dist(X).df
+    assert np.all(np.isfinite(df))
+    assert np.all(df <= T.max_df)
+
+
+def test_t_df_is_capped():
+    # a log df far above the cap, as boosting steps can give
+    D = manifold(LogScore, T)(np.array([[0.0, 0.0], [0.0, 0.0], [1.0, 800.0]]))
+    np.testing.assert_allclose(D.df, [np.e, T.max_df])
+    y = np.array([0.5, -2.0])
+    assert np.all(np.isfinite(D.score(y)))
+    assert np.all(np.isfinite(D.grad(y, natural=True)))
+
+
+def test_t_no_push_above_cap():
+    # Both rows are at the cap. Y near loc favors a larger df, an outlier a
+    # smaller one. Boosting subtracts the gradient.
+    D = manifold(LogScore, T)(np.array([[0.0, 0.0], [0.0, 0.0], [800.0, 800.0]]))
+    grad = D.grad(np.array([0.1, 10.0]), natural=True)
+    assert grad[0, 2] == 0
+    assert grad[1, 2] > 0
 
 
 @pytest.mark.slow
@@ -507,3 +530,130 @@ def test_cauchy_params_match_scipy_cauchy(dist_class):
     frozen = scipy.stats.cauchy(**params)
     np.testing.assert_allclose(frozen.logpdf(y), dist.logpdf(y))
     np.testing.assert_allclose(frozen.ppf(0.9), dist.ppf(0.9))
+
+
+def test_negative_binomial_matches_scipy():
+    mu, n = np.array([0.5, 4.0, 30.0]), np.array([0.3, 2.0, 50.0])
+    dist = manifold(LogScore, NegativeBinomial)(np.log(np.vstack([mu, n])))
+    ref = scipy.stats.nbinom(n, n / (n + mu))
+    y = np.array([0, 3, 41])
+    assert np.allclose(dist.score(y), -ref.logpmf(y))
+    assert np.allclose(dist.mean(), mu)
+    assert np.allclose(dist.var(), mu + mu**2 / n)
+    assert np.array_equal(dist.ppf(0.9), ref.ppf(0.9))
+
+
+def test_negative_binomial_fit():
+    Y = scipy.stats.nbinom(2.0, 0.5).rvs(size=20000, random_state=0)  # mu is 2
+    log_mu, log_n = NegativeBinomial.fit(Y)
+    assert np.exp(log_mu) == pytest.approx(2.0, rel=0.05)
+    assert np.exp(log_n) == pytest.approx(2.0, rel=0.2)
+    with pytest.raises(ValueError, match="counts"):
+        NegativeBinomial.fit(np.array([0.0, 1.5, 3.0]))
+
+
+@pytest.mark.slow
+def test_negative_binomial_regression():
+    np.random.seed(0)  # the Monte Carlo metric samples from the global generator
+    rng = np.random.default_rng(0)
+    X = rng.normal(size=(2000, 3))
+    mu = np.exp(1 + X[:, 0])
+    Y = scipy.stats.nbinom(2.0, 2.0 / (2.0 + mu)).rvs(random_state=rng)
+    ngb = NGBRegressor(Dist=NegativeBinomial, n_estimators=200, verbose=False)
+    ngb.fit(X, Y)
+    assert np.corrcoef(ngb.predict(X), mu)[0, 1] > 0.9
+    assert np.median(ngb.pred_dist(X).params["n"]) == pytest.approx(2.0, rel=0.3)
+
+
+@pytest.mark.parametrize("dist", [Beta, NegativeBinomial])
+def test_factory_sample_shape(dist):
+    assert dist(np.zeros((dist.n_params, 3))).sample(4).shape == (4, 3)
+
+
+def test_factory_scipy_expression_needs_fit_fn():
+    mu, n, y = sp.symbols("mu n y", positive=True)
+    with pytest.raises(ValueError, match="fit_fn"):
+        make_distribution(
+            params=[(mu, True), (n, True)],
+            y=y,
+            score_expr=(y - mu) ** 2 / n,
+            scipy_dist_cls=scipy.stats.nbinom,
+            scipy_kwarg_map={"n": n, "p": n / (n + mu)},
+        )
+
+
+@pytest.mark.parametrize("factor", [0.1, 1.0, 10.0])
+@pytest.mark.parametrize(
+    "values",
+    [
+        [-2.0, -1.0, 1.0, 2.0],
+        [1.0, 2.0, 3.0, 4.0],
+        [3.0, 3.0, 3.0, 3.0],
+    ],
+    ids=["centered", "shifted", "constant_nonzero"],
+)
+def test_normal_fixed_mean_marginal_fit(values, factor):
+    y = factor * np.array(values)
+    params = np.asarray(NormalFixedMean.fit(y)).reshape(1, 1)
+    fitted = manifold(LogScore, NormalFixedMean)(params)
+    # With the mean fixed at zero, the MLE variance is the second moment.
+    expected_scale = np.sqrt(np.mean(y**2))
+    np.testing.assert_allclose(fitted.scale, expected_scale)
+    np.testing.assert_allclose(params[0], np.log(expected_scale))
+    np.testing.assert_allclose(
+        fitted.logpdf(y), norm.logpdf(y, loc=0, scale=expected_scale)
+    )
+    np.testing.assert_allclose(fitted.d_score(y).mean(axis=0), 0, atol=1e-14)
+    for scale in [expected_scale / 2, expected_scale * 2]:
+        assert fitted.total_score(y) < -norm.logpdf(y, loc=0, scale=scale).mean()
+
+
+@pytest.mark.parametrize("score", [LogScore, CRPScore])
+def test_normal_fixed_mean_regressor_refit(score):
+    X = np.arange(4).reshape(-1, 1)
+    model = NGBRegressor(
+        Dist=NormalFixedMean, Score=score, n_estimators=0, verbose=False
+    )
+    for y in [np.array([-2.0, -1.0, 1.0, 2.0]), np.array([1.0, 2.0, 3.0, 4.0])]:
+        model.fit(X, y)
+        prediction = model.pred_dist(X)
+        expected_scale = np.sqrt(np.mean(y**2))
+        np.testing.assert_allclose(prediction.loc, 0)
+        np.testing.assert_allclose(prediction.scale, expected_scale)
+        np.testing.assert_allclose(
+            prediction.logpdf(y), norm.logpdf(y, loc=0, scale=expected_scale)
+        )
+
+
+@pytest.mark.parametrize("score", [LogScore, CRPScore])
+def test_normal_fixed_mean_first_boosting_round(score):
+    X = np.arange(4).reshape(-1, 1)
+    y = np.array([1.0, 2.0, 3.0, 4.0])
+    starting_scales = []
+
+    def monitor(distribution, targets, weights):
+        starting_scales.append(distribution.scale.copy())
+        return distribution.total_score(targets, sample_weight=weights)
+
+    model = NGBRegressor(
+        Dist=NormalFixedMean,
+        Score=score,
+        n_estimators=1,
+        verbose=False,
+        random_state=0,
+    ).fit(X, y, train_loss_monitor=monitor)
+    assert len(starting_scales) == 1
+    np.testing.assert_allclose(starting_scales[0], np.sqrt(np.mean(y**2)))
+    assert len(model.base_models) == 1
+    assert np.all(np.isfinite(model.pred_dist(X).scale))
+
+
+def test_normal_fixed_mean_weighted_fit_matches_repeated_rows():
+    # integer weights, zeros included, must give the fit to the repeated rows
+    rng = np.random.default_rng(5)
+    y = rng.normal(loc=1.0, size=200)
+    counts = rng.integers(0, 4, size=200)
+    np.testing.assert_allclose(
+        NormalFixedMean.fit(y, sample_weight=counts.astype(float)),
+        NormalFixedMean.fit(np.repeat(y, counts)),
+    )

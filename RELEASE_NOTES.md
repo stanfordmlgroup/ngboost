@@ -4,6 +4,11 @@
 
 <!-- Each PR adds one line to a section below. Add a "### Breaking changes" section for PRs with the `breaking` label. At release time, change this heading to the version number and start a new "Unreleased" section above it. See CONTRIBUTING.md. -->
 
+### Breaking changes
+
+* Remove `load_ngboost_model`. It loaded a file with `joblib.load`, which runs any code that the file holds, so a model file from another person could run code on your computer. To load a model saved with scikit-learn < 1.3, use ngboost 0.6.2 (issue #466, PR #467)
+* Stop support for pickle as a file format. ngboost no longer converts the state of older pickles: the `uncensor` flag and `_basedist` of models saved with ngboost 0.5.x, and classifiers saved without `classes_`. Such files can fail to load. Use skops to save models, as the user guide shows. To load an old pickle, use the ngboost version that saved it (issue #466, PR #467)
+
 ### Bug fixes
 
 * Fix `staged_pred_dist`, `staged_predict` and `staged_predict_proba` for a list or a pandas DataFrame `X`. They failed with an `AttributeError` or a `KeyError`, because they did not check `X` as `predict` does (PR #455)
@@ -13,6 +18,7 @@
 
 * Fix the tuning guide and `examples/multivariate_normal.py`, which predicted with `max_iter=ngb.best_val_loss_itr` and so used one tree fewer than the model with the lowest validation loss. `best_val_loss_itr` is a 0-based index: use `max_iter=ngb.best_val_loss_itr + 1` in your own code. The docstrings of `fit` and `partial_fit` now say this (PR #471)
 * Release tags now have the version that is on PyPI. The release PR no longer adds `dev` to the version in `pyproject.toml`, so a build from a tag gives that release and not a development version (issue #474, PR #475)
+* The saving page of the user guide now uses skops only. It loads a file with a fixed list of trusted types, and does not trust every type that the file asks for (issue #466, PR #467)
 
 ## Version 0.6.2
 

@@ -4,9 +4,32 @@
 
 <!-- Each PR adds one line to a section below. Add a "### Breaking changes" section for PRs with the `breaking` label. At release time, change this heading to the version number and start a new "Unreleased" section above it. See CONTRIBUTING.md. -->
 
+### Breaking changes
+
+* `partial_fit` on a fitted model now keeps the initial parameters of the model. Before, each call fit them again to the new data but kept the old trees, so the predictions changed even with `n_estimators=0`. The results of repeated `partial_fit` calls change, and the model no longer moves at once to a new target level. If the level of your target changes over time, use `fit` on recent data. The results of `fit` do not change (PR #456)
+
+### New features
+
+* `predict`, `pred_dist` and `predict_proba` are about twice as fast with the default tree base learners, and faster still for a few rows. ngboost now checks `X` once for each call, and not once for each tree. The predictions do not change. There is no speedup for `X` with NaN, sparse `X`, other base learners or the `staged_` methods (PR #462)
+
+### Bug fixes
+
+* `fit` now uses `sample_weight` when it fits the starting distribution. Before, it ignored the weights, so rows with zero weight still changed the predictions. `Normal`, `NormalFixedVar`, `NormalFixedMean`, `LogNormal`, `Exponential`, `HalfNormal`, `Laplace`, `Poisson`, `Weibull`, `MultivariateNormal`, `Bernoulli` and `k_categorical` use the weights in full. The other distributions, and custom distributions whose `fit` has no `sample_weight` argument, leave out the rows with zero weight but ignore the other weights. Results change for fits with weights that are not all equal (issue #435, PR #451)
+
 ### Documentation and CI
 
 * Raise the minimum versions of the development tools to black 26.10.1, pytest 9.0.3 and pylint 4.0.9, which have security fixes. Contributors run `make install` again. The installed ngboost package does not change (PR #477)
+
+## Version 0.7.1
+
+Bug fixes for `Gamma`, `NormalFixedMean`, censored survival scores and `max_iter=0`. Results change for `NormalFixedMean` fits, and a little for some censored survival fits.
+
+### Bug fixes
+
+* Fix the `Gamma` log-score gradient for the shape parameter when `beta * Y` is near 1e-10 or smaller. A constant of 1e-10 inside a logarithm made the gradient too small, for example 46.9 in place of 56.1 at `alpha=2`, `beta=1` and `Y=1e-12`. Fits on other targets do not change. `Gamma` no longer has the internal `eps` attribute (PR #460)
+* `max_iter=0` now gives the initial distribution, before any boosting iteration, in `pred_dist`, `predict` and `predict_proba`, and an empty list in `staged_pred_dist`, `staged_predict` and `staged_predict_proba`. Before, `max_iter=0` used all the trees (PR #457)
+* Fix the censored `LogScore` of `Exponential` and `LogNormal` far in the right tail. It used `log(1 - cdf + eps)`, so for a censored time far in the tail it stopped at about 23 for `Exponential` and 11.5 for `LogNormal`. The score now uses `logsf`, and the `LogNormal` gradient no longer adds `1e-5` to the survival function. `LogNormal` survival fits change a little (PR #459)
+* Fix the starting scale of `NormalFixedMean`. `fit` measured the standard deviation around the sample mean and not around 0, and then used it as if it were its logarithm. For the targets `[-2, -1, 1, 2]`, the starting scale was 4.86 in place of 1.58. The results of `NormalFixedMean` fits change (PR #465)
 
 ## Version 0.7.0
 

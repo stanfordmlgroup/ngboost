@@ -8,6 +8,7 @@
 
 * Fix the `Gamma` log-score gradient for the shape parameter when `beta * Y` is near 1e-10 or smaller. A constant of 1e-10 inside a logarithm made the gradient too small, for example 46.9 in place of 56.1 at `alpha=2`, `beta=1` and `Y=1e-12`. Fits on other targets do not change. `Gamma` no longer has the internal `eps` attribute (PR #460)
 * `max_iter=0` now gives the initial distribution, before any boosting iteration, in `pred_dist`, `predict` and `predict_proba`, and an empty list in `staged_pred_dist`, `staged_predict` and `staged_predict_proba`. Before, `max_iter=0` used all the trees (PR #457)
+* Fix the censored `LogScore` of `Exponential` and `LogNormal` far in the right tail. It used `log(1 - cdf + eps)`, so for a censored time far in the tail it stopped at about 23 for `Exponential` and 11.5 for `LogNormal`. The score now uses `logsf`, and the `LogNormal` gradient no longer adds `1e-5` to the survival function. `LogNormal` survival fits change a little (PR #459)
 
 ## Version 0.7.0
 

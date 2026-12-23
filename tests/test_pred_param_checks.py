@@ -20,7 +20,7 @@ def loop_pred_param(model, X, max_iter=None):
     for i, (models, s, col_idx) in enumerate(
         zip(model.base_models, model.scalings, model.col_idxs)
     ):
-        if max_iter and i == max_iter:
+        if max_iter is not None and i == max_iter:
             break
         resids = np.array([m.predict(X[:, col_idx]) for m in models]).T
         params -= model.learning_rate * resids * s
@@ -43,7 +43,7 @@ class NormalFixedInit(Normal):
     """A fixed start, so that constant trees take nonzero steps."""
 
     @staticmethod
-    def fit(Y):
+    def fit(Y):  # pylint: disable=arguments-differ
         return np.array([0.0, 0.0])
 
 
@@ -106,7 +106,7 @@ def test_follows_edited_rounds():
 def test_max_iter_and_staged_predictions():
     X, Y = toy_data()
     model = make_ngb([split_tree(), constant_tree()], n_estimators=20).fit(X, Y)
-    for max_iter in (1, 5, 19):
+    for max_iter in (0, 1, 5, 19):
         assert_bitwise_equal(
             model.pred_param(X, max_iter=max_iter),
             loop_pred_param(model, X, max_iter=max_iter),

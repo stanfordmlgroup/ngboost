@@ -1,5 +1,5 @@
 """
-    Extra functions useful for Distns
+Extra functions useful for Distns
 """
 
 from ngboost.distns import RegressionDistn

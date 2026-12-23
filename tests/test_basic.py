@@ -14,6 +14,7 @@ from sklearn.model_selection import GridSearchCV
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 from sklearn.tree import DecisionTreeRegressor
+from sklearn.utils import check_random_state
 from sklearn.utils.validation import check_is_fitted
 
 from ngboost import NGBClassifier, NGBRegressor, NGBSurvival
@@ -66,6 +67,52 @@ def test_refit_resets_best_validation_iteration(n_estimators):
     np.testing.assert_allclose(model.predict(X), fresh.predict(X))
     assert fresh.best_val_loss_itr is None
     assert model.best_val_loss_itr is None
+
+
+def _best_val_loss_data():
+    rng = np.random.default_rng(3)
+    X = rng.normal(size=(200, 3))
+    Y = X[:, 0] - X[:, 1] + rng.normal(size=200)
+    return X[:100], Y[:100], X[100:], Y[100:]
+
+
+def test_best_val_loss_itr_is_a_zero_based_index():
+    # best_val_loss_itr is an index into evals_result["val"], so the model with
+    # the lowest validation loss has best_val_loss_itr + 1 trees.
+    X_train, Y_train, X_val, Y_val = _best_val_loss_data()
+    model = NGBRegressor(
+        n_estimators=500, learning_rate=0.1, verbose=False, random_state=0
+    )
+    model.fit(X_train, Y_train, X_val=X_val, Y_val=Y_val, early_stopping_rounds=10)
+
+    best = model.best_val_loss_itr
+    val_losses = model.evals_result["val"]["LOGSCORE"]
+    # The fit stops early, after the best iteration
+    assert len(val_losses) == len(model.base_models)
+    assert 1 <= best < len(model.base_models) - 1
+
+    def val_loss(max_iter):
+        return -model.pred_dist(X_val, max_iter=max_iter).logpdf(Y_val).mean()
+
+    np.testing.assert_allclose(val_loss(best + 1), val_losses[best])
+    # With max_iter=best the model has one tree fewer and a higher loss
+    np.testing.assert_allclose(val_loss(best), val_losses[best - 1])
+    assert val_loss(best) > val_losses[best]
+
+
+def test_best_val_loss_itr_after_partial_fit_counts_all_trees():
+    X_train, Y_train, X_val, Y_val = _best_val_loss_data()
+    model = NGBRegressor(n_estimators=10, verbose=False, random_state=0)
+    model.fit(X_train, Y_train)
+    model.partial_fit(X_train, Y_train, X_val=X_val, Y_val=Y_val)
+
+    best = model.best_val_loss_itr
+    val_losses = model.evals_result["val"]["LOGSCORE"]
+    # evals_result["val"] has the losses of the second call only
+    assert len(val_losses) == 10
+    assert best == 10 + int(np.argmin(val_losses))
+    best_dist = model.pred_dist(X_val, max_iter=best + 1)
+    np.testing.assert_allclose(-best_dist.logpdf(Y_val).mean(), min(val_losses))
 
 
 @pytest.mark.parametrize(
@@ -268,6 +315,33 @@ def test_classifier_refit_matches_fresh_fit():
 
     model.fit(X, np.where(Y == "yes", 1, 0))
     assert list(model.classes_) == [0, 1]
+
+
+@pytest.mark.parametrize("classifier", [False, True])
+@pytest.mark.parametrize("input_type", ["list", "dataframe", "csr"])
+def test_staged_predictions_accept_prediction_input_types(classifier, input_type):
+    rng = check_random_state(12)
+    X = rng.normal(size=(30, 3))
+    y = (X[:, 0] > 0).astype(int) if classifier else X[:, 0] + rng.normal(size=30)
+    estimator = NGBClassifier if classifier else NGBRegressor
+    model = estimator(n_estimators=3, verbose=False, random_state=1).fit(X, y)
+    converted = {
+        "list": X.tolist(),
+        "dataframe": pd.DataFrame(X),
+        "csr": sparse.csr_matrix(X),
+    }[input_type]
+
+    stages = model.staged_predict(converted)
+    assert len(stages) == len(model.base_models)
+    for iteration, prediction in enumerate(stages, start=1):
+        np.testing.assert_allclose(prediction, model.predict(X, max_iter=iteration))
+    if classifier:
+        for iteration, probabilities in enumerate(
+            model.staged_predict_proba(converted), start=1
+        ):
+            np.testing.assert_allclose(
+                probabilities, model.predict_proba(X, max_iter=iteration)
+            )
 
 
 # TODO: This is non-deterministic in the model fitting
@@ -898,8 +972,7 @@ def test_check_is_fitted(learner):
 
     ngb.fit(X, *targets)
     check_is_fitted(ngb)
-    # A pickle saved before __sklearn_is_fitted__ existed has the same state,
-    # so it must load as fitted too
+    # A copy made by pickle, as in cross_val_score(n_jobs=2), is fitted too
     check_is_fitted(pickle.loads(pickle.dumps(ngb)))
 
 

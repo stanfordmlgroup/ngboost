@@ -4,6 +4,10 @@
 
 <!-- Each PR adds one line to a section below. Add a "### Breaking changes" section for PRs with the `breaking` label. At release time, change this heading to the version number and start a new "Unreleased" section above it. See CONTRIBUTING.md. -->
 
+## Version 0.7.0
+
+Removes `load_ngboost_model`, which could run code from an untrusted model file, and stops support for pickle as a file format. Also fixes staged predictions for list and DataFrame inputs and NaN values in `feature_importances_`.
+
 ### Breaking changes
 
 * Remove `load_ngboost_model`. It loaded a file with `joblib.load`, which runs any code that the file holds, so a model file from another person could run code on your computer. To load a model saved with scikit-learn < 1.3, use ngboost 0.6.2 (issue #466, PR #467)

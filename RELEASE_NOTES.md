@@ -4,6 +4,10 @@
 
 <!-- Each PR adds one line to a section below. Add a "### Breaking changes" section for PRs with the `breaking` label. At release time, change this heading to the version number and start a new "Unreleased" section above it. See CONTRIBUTING.md. -->
 
+### Breaking changes
+
+* `partial_fit` on a fitted model now keeps the initial parameters of the model. Before, each call fit them again to the new data but kept the old trees, so the predictions changed even with `n_estimators=0`. The results of repeated `partial_fit` calls change, and the model no longer moves at once to a new target level. If the level of your target changes over time, use `fit` on recent data. The results of `fit` do not change (PR #456)
+
 ## Version 0.7.1
 
 Bug fixes for `Gamma`, `NormalFixedMean`, censored survival scores and `max_iter=0`. Results change for `NormalFixedMean` fits, and a little for some censored survival fits.

@@ -203,7 +203,7 @@ class NGBClassifier(ClassifierMixin, NGBoost, BaseEstimator):
         le = LabelEncoder().fit(Y)
         self._le = le  # pylint: disable=attribute-defined-outside-init
         self.classes_ = le.classes_  # pylint: disable=attribute-defined-outside-init
-        n_classes = self.Dist.n_params + 1
+        n_classes = self.Dist.n_classes
         if len(self.classes_) != n_classes:
             raise ValueError(
                 "NGBClassifier Dist expects "

@@ -8,6 +8,10 @@
 
 * `partial_fit` on a fitted model now keeps the initial parameters of the model. Before, each call fit them again to the new data but kept the old trees, so the predictions changed even with `n_estimators=0`. The results of repeated `partial_fit` calls change, and the model no longer moves at once to a new target level. If the level of your target changes over time, use `fit` on recent data. The results of `fit` do not change (PR #456)
 
+### New features
+
+* `predict`, `pred_dist` and `predict_proba` are about twice as fast with the default tree base learners, and faster still for a few rows. ngboost now checks `X` once for each call, and not once for each tree. The predictions do not change. There is no speedup for `X` with NaN, sparse `X`, other base learners or the `staged_` methods (PR #462)
+
 ### Bug fixes
 
 * `fit` now uses `sample_weight` when it fits the starting distribution. Before, it ignored the weights, so rows with zero weight still changed the predictions. `Normal`, `NormalFixedVar`, `NormalFixedMean`, `LogNormal`, `Exponential`, `HalfNormal`, `Laplace`, `Poisson`, `Weibull`, `MultivariateNormal`, `Bernoulli` and `k_categorical` use the weights in full. The other distributions, and custom distributions whose `fit` has no `sample_weight` argument, leave out the rows with zero weight but ignore the other weights. Results change for fits with weights that are not all equal (issue #435, PR #451)

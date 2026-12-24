@@ -14,5 +14,14 @@ lint:
 test:
 	poetry run pytest --slow -v
 
+examples:
+	MPLBACKEND=Agg poetry run python examples/regression.py
+	MPLBACKEND=Agg poetry run python examples/survival.py
+	MPLBACKEND=Agg poetry run python examples/poisson.py
+	MPLBACKEND=Agg poetry run python examples/classification.py
+	MPLBACKEND=Agg poetry run python examples/multiclass_classification.py
+	MPLBACKEND=Agg poetry run python examples/multivariate_normal.py
+	MPLBACKEND=Agg poetry run python examples/sklearn_cv.py
+
 clean:
 	rm -rf dist/*

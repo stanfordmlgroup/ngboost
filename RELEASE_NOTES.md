@@ -16,7 +16,7 @@
 
 * `fit` now uses `sample_weight` when it fits the starting distribution. Before, it ignored the weights, so rows with zero weight still changed the predictions. `Normal`, `NormalFixedVar`, `NormalFixedMean`, `LogNormal`, `Exponential`, `HalfNormal`, `Laplace`, `Poisson`, `Weibull`, `MultivariateNormal`, `Bernoulli` and `k_categorical` use the weights in full. The other distributions, and custom distributions whose `fit` has no `sample_weight` argument, leave out the rows with zero weight but ignore the other weights. Results change for fits with weights that are not all equal (issue #435, PR #451)
 * `NGBSurvival.fit` now accepts a list for the times `T`, which failed with an `AttributeError`. If the event indicators `E` and `T` have different lengths, it now raises a `ValueError`. Before, an `E` of length 1 was applied to all the rows without an error (PR #458)
-* `set_params` with a base learner parameter, such as `Base__max_depth`, no longer changes other models. It changed the base learner object in place, and all models with the default `Base` share one object, so it also changed models that you made later. `set_params` now changes a copy, so a learner that you pass as `Base` keeps its own parameters too (issue #481)
+* `set_params` with a base learner parameter, such as `Base__max_depth`, no longer changes other models. It changed the base learner object in place, and all models with the default `Base` share one object, so it also changed models that you made later. `set_params` now changes a copy, so a learner that you pass as `Base` keeps its own parameters too (issue #481, PR #498)
 
 ### Documentation and CI
 

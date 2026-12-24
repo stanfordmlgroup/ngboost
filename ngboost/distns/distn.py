@@ -16,7 +16,13 @@ class Distn:
     - sample(self, n)
     - fit(Y)
     - predict(self) mean, mode, whatever (method to call for point prediction
+
+    sample should draw its random numbers from self.rng. Outside a fit this is
+    np.random. During a fit it is the random state of the model, so that a fit
+    whose metric needs samples is repeatable with a fixed random_state.
     """
+
+    rng = np.random
 
     def __init__(self, params):
         self._params = params

@@ -577,7 +577,9 @@ def make_distribution(  # pylint: disable=R0912,R0913,R0914,R0915,R0917
         Custom ``fit(Y) -> np.ndarray`` override.  Signature:
         ``fit(Y) -> np.array([internal_param_0, internal_param_1, ...])``.
     sample_fn : callable or None
-        Custom ``sample(self, m) -> np.ndarray`` override.
+        Custom ``sample(self, m) -> np.ndarray`` override.  Draw from
+        ``self.rng`` and not from ``np.random``, so that fits with a fixed
+        ``random_state`` are repeatable.
     mean_fn : callable or None
         Custom ``mean(self) -> np.ndarray`` override.  When provided,
         takes precedence over scipy delegation and MC fallback.
@@ -795,7 +797,7 @@ def make_distribution(  # pylint: disable=R0912,R0913,R0914,R0915,R0917
 
         def _sample(self, m):
             # one draw for each row per sample, as the other distributions do
-            return np.array([self.dist.rvs() for _ in range(m)])
+            return np.array([self.dist.rvs(random_state=self.rng) for _ in range(m)])
 
     elif is_classification:
 
@@ -803,11 +805,11 @@ def make_distribution(  # pylint: disable=R0912,R0913,R0914,R0915,R0917
             probs = self.class_probs()  # (n_samples, K)
             p = np.squeeze(probs)
             if p.ndim == 1:
-                return np.random.choice(_n_classes, size=m, p=p).astype(float)
+                return self.rng.choice(_n_classes, size=m, p=p).astype(float)
             # Multi-instance: sample one label per instance, m times
             return np.array(
                 [
-                    [np.random.choice(_n_classes, p=p[i]) for i in range(len(p))]
+                    [self.rng.choice(_n_classes, p=p[i]) for i in range(len(p))]
                     for _ in range(m)
                 ]
             ).astype(float)

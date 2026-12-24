@@ -41,6 +41,7 @@ isort = "^5.13.0"
 pylint = "^4.0.9"
 flake8 = "^7.1.0"
 skops = ">=0.16"
+shap = {version = ">=0.54", markers = "python_version >= '3.12'"}
 
 
 [build-system]

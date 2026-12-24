@@ -662,8 +662,10 @@ class NGBoost:
         return self
 
     def _set_base_params(self, parameters):
+        # Change copies: other models can hold the same learner objects, as all
+        # models with the default Base do
         if not isinstance(self.Base, (list, tuple)):
-            self.Base.set_params(**parameters)
+            self.Base = clone(self.Base).set_params(**parameters)
             return
 
         base_learners = list(self.Base)
@@ -682,7 +684,9 @@ class NGBoost:
                     f"{len(base_learners)} estimators."
                 )
             if delim:
-                base_learners[index].set_params(**{sub_key: value})
+                base_learners[index] = clone(base_learners[index]).set_params(
+                    **{sub_key: value}
+                )
             else:
                 base_learners[index] = value
         self.Base = type(self.Base)(base_learners)

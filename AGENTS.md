@@ -37,7 +37,7 @@ Do this only when the user asks. A maintainer (usually ryan-wolbeck) publishes e
 
 1. Choose the version number with the rule in CONTRIBUTING.md.
 2. Change `## Unreleased` to `## Version X.Y.Z`. Above it, add a new `## Unreleased` heading with the same HTML comment.
-3. Set `version` in `pyproject.toml` to `X.Y.Zdev`. The maintainer removes `dev` before publishing.
+3. Set `version` in `pyproject.toml` to `X.Y.Z`, with no `dev`. The maintainer publishes and tags the release PR's commit on master as it is, so that the tag and PyPI have the same version. Master keeps `X.Y.Z` until the next release PR.
 
 Do not make a tag, a GitHub release or a PyPI upload unless the user asks.
 

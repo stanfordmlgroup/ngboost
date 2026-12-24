@@ -57,7 +57,7 @@ class Weibull(RegressionDistn):
         return np.array([np.log(shape), np.log(scale)])
 
     def sample(self, m):
-        return np.array([self.dist.rvs() for i in range(m)])
+        return np.array([self.dist.rvs(random_state=self.rng) for i in range(m)])
 
     @property
     def params(self):

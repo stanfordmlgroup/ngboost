@@ -19,6 +19,7 @@
 ### Documentation and CI
 
 * Raise the minimum versions of the development tools to black 26.10.1, pytest 9.0.3 and pylint 4.0.9, which have security fixes. Contributors run `make install` again. The installed ngboost package does not change (PR #477)
+* Fill gaps and fix small errors in the user guide and README (issue #494, PR #496)
 
 ## Version 0.7.1
 

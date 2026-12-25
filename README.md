@@ -15,19 +15,21 @@ ngboost is a Python library that implements Natural Gradient Boosting, as descri
 
 ## Installation
 
+With pip:
+
 ```sh
-via pip
-
 pip install --upgrade ngboost
+```
 
-via conda-forge
+With conda-forge:
 
+```sh
 conda install -c conda-forge ngboost
 ```
 
 ## Usage
 
-Probabilistic regression example on the Boston housing dataset:
+Probabilistic regression example on the California housing dataset:
 
 ```python
 from ngboost import NGBRegressor

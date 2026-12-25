@@ -10,7 +10,7 @@
 
 ### New features
 
-* ngboost now installs on Python 3.15. On Python 3.15 it needs scikit-learn 1.9.1, numpy 2.5.2, scipy 1.18.1 and matplotlib 3.11.2 or later, the first versions with Python 3.15 wheels. Nothing changes on other Python versions (issue #486)
+* ngboost now installs on Python 3.15. On Python 3.15 it needs scikit-learn 1.9.1, numpy 2.5.2, scipy 1.18.1 and matplotlib 3.11.2 or later, the first versions with Python 3.15 wheels. Nothing changes on other Python versions (issue #486, PR #503)
 * `predict`, `pred_dist` and `predict_proba` are about twice as fast with the default tree base learners, and faster still for a few rows. ngboost now checks `X` once for each call, and not once for each tree. The predictions do not change. There is no speedup for `X` with NaN, sparse `X`, other base learners or the `staged_` methods (PR #462)
 
 ### Bug fixes

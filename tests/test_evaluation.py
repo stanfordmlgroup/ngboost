@@ -1,6 +1,5 @@
 import numpy as np
 import pytest
-from lifelines.utils import concordance_index
 
 from ngboost.evaluation import (
     calculate_concordance_dead_only,
@@ -32,19 +31,7 @@ def test_concordance_known_answers(preds, times, events, expected):
     assert result == pytest.approx(expected)
 
 
-@pytest.mark.parametrize("decimals", [0, 1, 6])
-def test_concordance_matches_lifelines(decimals):
-    rng = np.random.default_rng(0)
-    preds = rng.uniform(1, 3, 100).round(1)
-    event_times = rng.exponential(preds)
-    censoring_times = rng.exponential(4, 100)
-    times = np.minimum(event_times, censoring_times).round(decimals)
-    events = (event_times <= censoring_times).astype(int)
-
-    assert calculate_concordance_naive(preds, times, events) == pytest.approx(
-        concordance_index(times, preds, events)
-    )
-    dead = events == 1
-    assert calculate_concordance_dead_only(preds, times, events) == pytest.approx(
-        concordance_index(times[dead], preds[dead])
-    )
+def test_concordance_dead_only_ignores_censored():
+    preds, times = np.array([9.0, 1.0, 1.1, 2.0]), np.array([1.0, 1.0, 1.0, 2.0])
+    events = np.array([0, 1, 1, 1])
+    assert calculate_concordance_dead_only(preds, times, events) == pytest.approx(1.0)

@@ -1,7 +1,7 @@
 import numpy as np
 from lifelines import KaplanMeierFitter
+from lifelines.utils import concordance_index
 from matplotlib import pyplot as plt
-from tqdm import tqdm
 
 
 def calibration_regression(Forecast, Y, bins=11, eps=1e-3):
@@ -94,19 +94,4 @@ def calculate_concordance_naive(preds, Y, E):
     - (c=1, c=0): can compare if true censored time >= true uncensored time
     - (c=1, c=1): both censored, cannot compare
     """
-    concordance, N = 0, len(Y)
-    counter = 0
-    for i in tqdm(range(N)):
-        for j in range(i + 1, N):
-            # a case censored at the time of an event outlives that event
-            i_first = E[i] and (Y[i] < Y[j] or (Y[i] == Y[j] and not E[j]))
-            j_first = E[j] and (Y[j] < Y[i] or (Y[j] == Y[i] and not E[i]))
-            if i_first or j_first:
-                if (preds[i] < preds[j] and i_first) or (
-                    preds[i] > preds[j] and j_first
-                ):
-                    concordance += 1
-                elif preds[i] == preds[j]:
-                    concordance += 0.5
-                counter += 1
-    return concordance / counter
+    return concordance_index(Y, preds, E)

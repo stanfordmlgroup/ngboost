@@ -458,10 +458,12 @@ class NGBSurvival(NGBoost, BaseEstimator):
                                     validation-set event idicators, in numeric format if any
         """
 
-        X = check_array(X, accept_sparse=True)
+        # Reject NaN and infinity here, but pass X on unchanged, so that
+        # NGBoost.fit can read the feature names
+        check_array(X, accept_sparse=True)
 
         if X_val is not None:
-            X_val = check_array(X_val, accept_sparse=True)
+            check_array(X_val, accept_sparse=True)
 
         return super().fit(
             X,

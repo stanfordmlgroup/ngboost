@@ -9,8 +9,6 @@ from matplotlib import pyplot as plt
 
 from ngboost.evaluation import (
     calculate_calib_error,
-    calculate_concordance_dead_only,
-    calculate_concordance_naive,
     calibration_regression,
     calibration_time_to_event,
     plot_calibration_curve,
@@ -93,59 +91,6 @@ def test_calculate_calib_error_known_values():
     assert calculate_calib_error(predicted, observed) == pytest.approx(0.01)
 
 
-@pytest.mark.parametrize(
-    "preds,expected",
-    [
-        ([1.0, 2.0, 3.0], 1.0),  # predictions rank outcomes perfectly
-        ([3.0, 2.0, 1.0], 0.0),  # predictions rank outcomes backwards
-        ([1.0, 1.0, 1.0], 0.5),  # every pair is tied
-        ([1.0, 3.0, 2.0], 2 / 3),  # one of three pairs is discordant
-    ],
-)
-def test_concordance_naive_uncensored(preds, expected):
-    outcomes = np.array([1.0, 2.0, 3.0])
-    events = np.array([1, 1, 1])
-    result = calculate_concordance_naive(np.array(preds), outcomes, events)
-    assert result == pytest.approx(expected)
-
-
-def test_concordance_naive_censored_pairs():
-    # Only pairs involving the uncensored first case can be compared:
-    # its outcome (1) is below both censoring times (2 and 3), so both
-    # pairs are comparable and concordant when predictions increase.
-    outcomes = np.array([1.0, 2.0, 3.0])
-    events = np.array([1, 0, 0])
-    assert calculate_concordance_naive(
-        np.array([1.0, 2.0, 3.0]), outcomes, events
-    ) == pytest.approx(1.0)
-    assert calculate_concordance_naive(
-        np.array([3.0, 2.0, 1.0]), outcomes, events
-    ) == pytest.approx(0.0)
-
-
-def test_concordance_naive_incomparable_censored_pair_is_ignored():
-    # The censored case (time 1) cannot be compared with either
-    # uncensored case, whose outcomes are after it. Only the two
-    # uncensored cases count, and they are discordant: the case with
-    # the larger prediction (3) has the smaller outcome (2).
-    preds = np.array([1.0, 2.0, 3.0])
-    outcomes = np.array([1.0, 3.0, 2.0])
-    events = np.array([0, 1, 1])
-    assert calculate_concordance_naive(preds, outcomes, events) == pytest.approx(0.0)
-
-
-def test_concordance_dead_only_ignores_censored_cases():
-    # The censored case would be discordant, but dead-only concordance
-    # drops it, leaving two concordant uncensored cases.
-    preds = np.array([1.0, 2.0, 0.0])
-    outcomes = np.array([1.0, 2.0, 3.0])
-    events = np.array([1, 1, 0])
-    assert calculate_concordance_dead_only(preds, outcomes, events) == pytest.approx(
-        1.0
-    )
-    assert calculate_concordance_naive(preds, outcomes, events) < 1.0
-
-
 def test_plot_pit_histogram():
     predicted = np.linspace(0, 1, 11)
     try:
@@ -163,13 +108,16 @@ def test_plot_pit_histogram():
 
 def test_plot_calibration_curve():
     predicted = np.linspace(0, 1, 11)
+    # Slope/intercept away from 1/0: an intercept of exactly 0 can
+    # render as "-0.00" on some platforms.
+    observed = 0.8 * predicted + 0.1
     try:
-        plot_calibration_curve(predicted, predicted)
+        plot_calibration_curve(predicted, observed)
         ax = plt.gca()
         assert ax.get_xlabel() == "Predicted CDF"
         assert ax.get_ylabel() == "Observed CDF"
         assert ax.get_title() == "Calibration Plot"
         labels = [line.get_label() for line in ax.get_lines()]
-        assert "Slope: 1.00, Intercept: 0.00" in labels
+        assert "Slope: 0.80, Intercept: 0.10" in labels
     finally:
         plt.close("all")

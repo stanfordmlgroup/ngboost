@@ -125,8 +125,6 @@ class LogNormal(RegressionDistn):
         )
         return self.sigma
 
-    # should implmenent a `sample()` method
-
     @property
     def params(self):
         return {"s": self.sigma, "scale": np.exp(self.mu)}

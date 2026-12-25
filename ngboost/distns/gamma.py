@@ -47,9 +47,6 @@ class Gamma(RegressionDistn):
         a, _, scale = dist.fit(Y, floc=0)
         return np.array([np.log(a), np.log(1 / scale)])
 
-    def sample(self, m):
-        return np.array([self.rvs() for _ in range(m)])
-
     @property
     def params(self):
         return {"alpha": self.alpha, "beta": self.beta}

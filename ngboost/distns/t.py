@@ -103,9 +103,6 @@ class T(RegressionDistn):
         _, m, s = dist.fit(Y, fdf=T.init_df)
         return np.array([m, np.log(s), np.log(T.init_df)])
 
-    def sample(self, m):
-        return np.array([self.rvs() for i in range(m)])
-
     @property
     def params(self):
         return {"loc": self.loc, "scale": self.scale, "df": self.df}
@@ -167,9 +164,6 @@ class TFixedDf(RegressionDistn):
         _, m, s = dist.fit(Y, fdf=cls.fixed_df)
         return np.array([m, np.log(s)])
 
-    def sample(self, m):
-        return np.array([self.rvs() for i in range(m)])
-
     @property
     def params(self):
         return {"loc": self.loc, "scale": self.scale, "df": self.df}
@@ -225,9 +219,6 @@ class TFixedDfFixedVar(RegressionDistn):
     def fit(cls, Y):
         _, m, _ = dist.fit(Y, fdf=cls.fixed_df, fscale=1.0)
         return m
-
-    def sample(self, m):
-        return np.array([self.rvs() for i in range(m)])
 
     @property
     def params(self):

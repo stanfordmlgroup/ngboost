@@ -14,6 +14,7 @@ lint:
 test:
 	poetry run pytest --slow -v
 
+.PHONY: examples
 examples:
 	MPLBACKEND=Agg poetry run python examples/regression.py
 	MPLBACKEND=Agg poetry run python examples/survival.py

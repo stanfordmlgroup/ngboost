@@ -125,9 +125,6 @@ class LogNormal(RegressionDistn):
         )
         return self.sigma
 
-    def sample(self, m):
-        return np.array([self.rvs() for _ in range(m)])
-
     @property
     def params(self):
         return {"s": self.sigma, "scale": np.exp(self.mu)}

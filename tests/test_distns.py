@@ -589,7 +589,7 @@ def test_sample_shape(dist: Distn):
     draws = dist(params).sample(7)
     assert draws.shape == (7, n)
 
-    
+
 @pytest.mark.parametrize("factor", [0.1, 1.0, 10.0])
 @pytest.mark.parametrize(
     "values",

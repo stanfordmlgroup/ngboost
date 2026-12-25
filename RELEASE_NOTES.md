@@ -7,6 +7,7 @@
 ### Breaking changes
 
 * `partial_fit` on a fitted model now keeps the initial parameters of the model. Before, each call fit them again to the new data but kept the old trees, so the predictions changed even with `n_estimators=0`. The results of repeated `partial_fit` calls change, and the model no longer moves at once to a new target level. If the level of your target changes over time, use `fit` on recent data. The results of `fit` do not change (PR #456)
+* `fit` now records the number and the names of the columns of `X` in `n_features_in_` and `feature_names_in_`, and `fit` with a validation set, `partial_fit`, `score` and the predict methods raise a `ValueError` for other columns. Before, columns in another order gave wrong predictions and extra columns were ignored, both without an error. Pass the same columns in the same order as in `fit`. As in scikit-learn, you get a warning if only one of `fit` and predict has column names, and column names that mix strings and other types raise a `TypeError`. Models saved with an older version are not checked until you fit them again (issue #483)
 
 ### New features
 

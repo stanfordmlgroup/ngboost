@@ -1,6 +1,6 @@
 [tool.poetry]
 name = "ngboost"
-version = "0.7.0"
+version = "0.7.1"
 description = "Library for probabilistic predictions via gradient boosting."
 authors = ["Stanford ML Group <avati@cs.stanford.edu>"]
 readme = "README.md"
@@ -33,12 +33,12 @@ joblib = ">=1.2"
 matplotlib = ">=3.10.0"
 
 [tool.poetry.group.dev.dependencies]
-pytest = "^8.0.0"
+pytest = "^9.0.3"
 pandas = ">=1.0"
-black = "^24.0.0"
+black = "^26.10.1"
 pre-commit = "^4.0.0"
 isort = "^5.13.0"
-pylint = "^3.2.0"
+pylint = "^4.0.9"
 flake8 = "^7.1.0"
 skops = ">=0.16"
 

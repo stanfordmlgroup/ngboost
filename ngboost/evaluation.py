@@ -1,7 +1,7 @@
 import numpy as np
 from lifelines import KaplanMeierFitter
+from lifelines.utils import concordance_index
 from matplotlib import pyplot as plt
-from tqdm import tqdm
 
 
 def calibration_regression(Forecast, Y, bins=11, eps=1e-3):
@@ -89,25 +89,9 @@ def calculate_concordance_naive(preds, Y, E):
     Calculate Harrell's C-statistic in the presence of censoring.
 
     Cases:
-    - (c=0, c=0): both uncensored, can compare
-    - (c=0, c=1): can compare if true censored time > true uncensored time
-    - (c=1, c=0): can compare if true censored time > true uncensored time
+    - (c=0, c=0): both uncensored, can compare if the times differ
+    - (c=0, c=1): can compare if true censored time >= true uncensored time
+    - (c=1, c=0): can compare if true censored time >= true uncensored time
     - (c=1, c=1): both censored, cannot compare
     """
-    trues = Y
-    concordance, N = 0, len(trues)
-    counter = 0
-    for i in tqdm(range(N)):
-        for j in range(i + 1, N):
-            cond_1 = E[i] and E[j]
-            cond_2 = E[i] and not E[j] and Y[i] < Y[j]
-            cond_3 = not E[i] and E[j] and Y[i] > Y[j]
-            if cond_1 or cond_2 or cond_3:
-                if (preds[i] < preds[j] and trues[i] < trues[j]) or (
-                    preds[i] > preds[j] and trues[i] > trues[j]
-                ):
-                    concordance += 1
-                elif preds[i] == preds[j]:
-                    concordance += 0.5
-                counter += 1
-    return concordance / counter
+    return concordance_index(Y, preds, E)

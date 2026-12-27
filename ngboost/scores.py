@@ -68,7 +68,11 @@ class Score:
             pass
 
         # Fall back to robust per-sample computation
-        result = np.zeros_like(grad)
+        # Match solve's promotion of integer inputs to double precision.
+        dtype = np.result_type(grad, metric)
+        if grad.dtype.kind in "biu" or metric.dtype.kind in "biu":
+            dtype = np.promote_types(dtype, np.float64)
+        result = np.empty(grad.shape, dtype=dtype)
         for i in range(n_samples):
             try:
                 result[i] = np.linalg.solve(metric[i], grad[i])

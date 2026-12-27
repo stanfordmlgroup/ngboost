@@ -19,7 +19,7 @@
 
 ### Documentation and CI
 
-* Test early stopping with a validation set and sample weights supplied to `fit` when `early_stopping_rounds` is set on the model (issue #492)
+* Test early stopping with a validation set and sample weights supplied to `fit` when `early_stopping_rounds` is set on the model (issue #492, PR #507)
 
 * Raise the minimum versions of the development tools to black 26.10.1, pytest 9.0.3 and pylint 4.0.9, which have security fixes. Contributors run `make install` again. The installed ngboost package does not change (PR #477)
 

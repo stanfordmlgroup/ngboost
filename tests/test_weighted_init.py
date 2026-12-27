@@ -3,7 +3,7 @@
 import numpy as np
 import pytest
 
-from ngboost import NGBRegressor, NGBSurvival
+from ngboost import NGBClassifier, NGBRegressor, NGBSurvival
 from ngboost.distns import (
     Bernoulli,
     Exponential,
@@ -44,6 +44,46 @@ def test_marginal_fit_weights_match_repeated_rows(dist, draw, atol):
     weighted = dist.fit(Y, sample_weight=counts.astype(float))
     repeated = dist.fit(np.repeat(Y, counts, axis=0))
     np.testing.assert_allclose(weighted, repeated, rtol=0, atol=atol)
+
+
+@pytest.mark.parametrize(
+    "labels, weights, counts",
+    [
+        ("aabaaaaaaa", None, [8, 0]),
+        ("aabacccccc", None, [3, 0, 5]),
+        ("aabacccccc", np.arange(1, 11), [7, 0, 36]),
+    ],
+)
+def test_classifier_missing_class_after_validation_split(labels, weights, counts):
+    # Rows 2 and 8 go to validation, taking the only example of class b.
+    X = np.arange(10).reshape(-1, 1)
+    Y = np.array(list(labels))
+    model = NGBClassifier(
+        Dist=k_categorical(len(counts)),
+        n_estimators=2,
+        early_stopping_rounds=1,
+        validation_fraction=0.2,
+        random_state=0,
+        verbose=False,
+    )
+    model.fit(X, Y, sample_weight=weights)
+    initial = model.predict_proba(X[:1], max_iter=0)[0]
+    np.testing.assert_allclose(initial, np.array(counts) / sum(counts), atol=1e-15)
+    assert np.isfinite(model.init_params).all()
+
+
+@pytest.mark.parametrize(
+    "labels, expected", [([True, True], [0, 1]), ([0.0, 2.0], [0.5, 0, 0.5])]
+)
+def test_categorical_missing_class_indices(labels, expected):
+    dist = k_categorical(len(expected))
+    params = dist.fit(labels)
+    np.testing.assert_allclose(dist(params).class_probs(), expected, atol=1e-15)
+
+
+def test_categorical_missing_class_invalid_indices():
+    with pytest.raises(ValueError, match="Missing classes"):
+        k_categorical(3).fit([-1, 0])
 
 
 def test_zero_weight_rows_do_not_move_init_params():

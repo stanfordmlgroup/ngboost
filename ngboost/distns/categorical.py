@@ -70,12 +70,15 @@ def k_categorical(K):
             # of distributions, would be more readable imo
 
         def fit(Y, sample_weight=None):
-            _, inverse, n = np.unique(Y, return_inverse=True, return_counts=True)
-            if sample_weight is not None:
-                # a class with no weight must not give an infinite initial parameter
-                n = np.maximum(
-                    np.bincount(inverse, weights=sample_weight), np.finfo(float).eps
-                )
+            labels, inverse = np.unique(Y, return_inverse=True)
+            if len(labels) < K:
+                # The validation split can leave an encoded class out of training.
+                if not np.isin(labels, np.arange(K)).all():
+                    raise ValueError(f"Missing classes require labels in 0..{K - 1}")
+                inverse = labels.astype(np.intp)[inverse]
+            n = np.bincount(inverse.ravel(), weights=sample_weight, minlength=K)
+            # A class with no weight must not give an infinite initial parameter.
+            n = np.maximum(n, np.finfo(float).eps)
             p = n / n.sum()
             return np.log(p[1:K]) - np.log(p[0])
             # https://math.stackexchange.com/questions/2786600/invert-the-softmax-function

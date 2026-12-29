@@ -66,7 +66,7 @@ class Poisson(RegressionDistn):
         return np.log(m.x)
 
     def sample(self, m):
-        return np.array([self.dist.rvs() for i in range(m)])
+        return np.array([self.dist.rvs(random_state=self.rng) for i in range(m)])
 
     @property
     def params(self):

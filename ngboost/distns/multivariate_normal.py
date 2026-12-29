@@ -300,7 +300,7 @@ def MultivariateNormal(k):
             if self._Lcov is None:
                 self._Lcov = np.linalg.cholesky(np.linalg.inv(self.cov_inv))
 
-            u = np.random.normal(loc=0, scale=1, size=self.loc.shape + (1,))
+            u = self.rng.normal(loc=0, scale=1, size=self.loc.shape + (1,))
             sample = self.loc[..., None] + self._Lcov @ u
             return np.squeeze(sample)
 

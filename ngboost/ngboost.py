@@ -589,6 +589,7 @@ class NGBoost:
             self.col_idxs.append(col_idx)
 
             D = self.Manifold(P_batch.T)
+            D.rng = self._rng  # for a metric that draws samples
 
             loss_list += [train_loss_monitor(D, Y_batch, weight_batch)]
             loss = loss_list[-1]

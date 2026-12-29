@@ -82,7 +82,7 @@ def k_categorical(K):
 
         def sample1(self):  # this is just a helper for sample()
             cum_p = np.cumsum(self.probs, axis=0)[0:-1]
-            interval = cum_p < np.random.random(self.probs.shape[1:])
+            interval = cum_p < self.rng.random(self.probs.shape[1:])
             return np.sum(interval, axis=0)
 
         def sample(self, m):

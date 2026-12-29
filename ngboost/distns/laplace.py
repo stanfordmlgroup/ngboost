@@ -85,7 +85,7 @@ class Laplace(RegressionDistn):
         return np.array([m, np.log(s)])
 
     def sample(self, m):
-        return np.array([self.dist.rvs() for i in range(m)])
+        return np.array([self.dist.rvs(random_state=self.rng) for i in range(m)])
 
     @property
     def params(self):

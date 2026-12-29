@@ -48,7 +48,7 @@ class Gamma(RegressionDistn):
         return np.array([np.log(a), np.log(1 / scale)])
 
     def sample(self, m):
-        return np.array([self.rvs() for _ in range(m)])
+        return np.array([self.rvs(random_state=self.rng) for _ in range(m)])
 
     @property
     def params(self):

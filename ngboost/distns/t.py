@@ -104,7 +104,7 @@ class T(RegressionDistn):
         return np.array([m, np.log(s), np.log(T.init_df)])
 
     def sample(self, m):
-        return np.array([self.rvs() for i in range(m)])
+        return np.array([self.rvs(random_state=self.rng) for i in range(m)])
 
     @property
     def params(self):
@@ -168,7 +168,7 @@ class TFixedDf(RegressionDistn):
         return np.array([m, np.log(s)])
 
     def sample(self, m):
-        return np.array([self.rvs() for i in range(m)])
+        return np.array([self.rvs(random_state=self.rng) for i in range(m)])
 
     @property
     def params(self):
@@ -227,7 +227,7 @@ class TFixedDfFixedVar(RegressionDistn):
         return m
 
     def sample(self, m):
-        return np.array([self.rvs() for i in range(m)])
+        return np.array([self.rvs(random_state=self.rng) for i in range(m)])
 
     @property
     def params(self):

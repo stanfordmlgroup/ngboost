@@ -330,6 +330,83 @@ def test_integer_index_keeps_class_and_params(Dist):
         np.testing.assert_allclose(single.params[name], _rows(value, 2))
 
 
+@pytest.mark.parametrize("Dist", _concrete_distns())
+def test_fit_is_repeatable_with_random_state(Dist):
+    # Some distributions estimate their metric from random samples (issue #484)
+    X = np.random.default_rng(0).normal(size=(200, 3))
+    source = Dist(np.zeros((Dist.n_params, 200)))
+    source.rng = np.random.default_rng(1)
+    if hasattr(source, "sample"):
+        Y = np.asarray(source.sample(1)[0])
+    else:
+        Y = source.rvs(random_state=source.rng)
+    learner = NGBClassifier if issubclass(Dist, ClassificationDistn) else NGBRegressor
+
+    def fit(random_state):
+        # with minibatches, the seed changes the fit of every distribution
+        model = learner(
+            Dist=Dist,
+            n_estimators=5,
+            minibatch_frac=0.5,
+            random_state=random_state,
+            verbose=False,
+        )
+        return model.fit(X, Y).pred_param(X)
+
+    np.testing.assert_array_equal(fit(0), fit(0))
+    assert not np.array_equal(fit(0), fit(1))
+
+
+class _LaplaceLogScore(LogScore):
+    """No metric of its own, so it uses the Monte Carlo metric of LogScore."""
+
+    # pylint: disable=no-member
+
+    def score(self, Y):
+        return -self.dist.logpdf(Y)
+
+    def d_score(self, Y):
+        D = np.zeros((len(Y), 2))
+        D[:, 0] = np.sign(self.loc - Y) / self.scale
+        D[:, 1] = 1 - np.abs(self.loc - Y) / self.scale
+        return D
+
+
+class _CustomLaplace(RegressionDistn):
+    n_params = 2
+    scores = [_LaplaceLogScore]
+
+    def __init__(self, params):
+        super().__init__(params)
+        self.loc, self.scale = params[0], np.exp(params[1])
+        self.dist = scipy.stats.laplace(loc=self.loc, scale=self.scale)
+
+    def fit(Y):  # pylint: disable=no-self-argument
+        loc, scale = scipy.stats.laplace.fit(Y)
+        return np.array([loc, np.log(scale)])
+
+    def sample(self, m):
+        return np.array([self.dist.rvs(random_state=self.rng) for _ in range(m)])
+
+
+class _CustomLaplaceGlobalSample(_CustomLaplace):
+    def sample(self, m):  # does not know of self.rng
+        return np.array([np.random.laplace(self.loc, self.scale) for _ in range(m)])
+
+
+def test_custom_distribution_with_monte_carlo_metric():
+    rng = np.random.default_rng(0)
+    X = rng.normal(size=(100, 2))
+    Y = X[:, 0] + rng.laplace(size=100)
+
+    def fit(Dist):
+        model = NGBRegressor(Dist=Dist, n_estimators=5, random_state=0, verbose=False)
+        return model.fit(X, Y).pred_param(X)
+
+    np.testing.assert_array_equal(fit(_CustomLaplace), fit(_CustomLaplace))
+    assert np.all(np.isfinite(fit(_CustomLaplaceGlobalSample)))
+
+
 @pytest.mark.parametrize(
     "Dist, expected_loc, expected_scale",
     [
@@ -554,12 +631,13 @@ def test_negative_binomial_fit():
 
 @pytest.mark.slow
 def test_negative_binomial_regression():
-    np.random.seed(0)  # the Monte Carlo metric samples from the global generator
     rng = np.random.default_rng(0)
     X = rng.normal(size=(2000, 3))
     mu = np.exp(1 + X[:, 0])
     Y = scipy.stats.nbinom(2.0, 2.0 / (2.0 + mu)).rvs(random_state=rng)
-    ngb = NGBRegressor(Dist=NegativeBinomial, n_estimators=200, verbose=False)
+    ngb = NGBRegressor(
+        Dist=NegativeBinomial, n_estimators=200, random_state=0, verbose=False
+    )
     ngb.fit(X, Y)
     assert np.corrcoef(ngb.predict(X), mu)[0, 1] > 0.9
     assert np.median(ngb.pred_dist(X).params["n"]) == pytest.approx(2.0, rel=0.3)

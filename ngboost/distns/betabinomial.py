@@ -63,7 +63,7 @@ def _betabinom_sample(self, m):
     alpha = np.squeeze(self.alpha)
     beta = np.squeeze(self.beta)
     return np.array(
-        [np.random.binomial(int(self.n), np.random.beta(alpha, beta)) for _ in range(m)]
+        [self.rng.binomial(int(self.n), self.rng.beta(alpha, beta)) for _ in range(m)]
     )
 
 
@@ -118,7 +118,7 @@ def _betabinom_estn_sample(self, m):
     # keeping loggamma(n - y + ...) safe during MC metric evaluation.
     n_int = np.maximum(1, np.floor(np.squeeze(self.n)).astype(int))
     return np.array(
-        [np.random.binomial(n_int, np.random.beta(alpha, beta)) for _ in range(m)]
+        [self.rng.binomial(n_int, self.rng.beta(alpha, beta)) for _ in range(m)]
     )
 
 

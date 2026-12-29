@@ -89,8 +89,34 @@ class LogScore(Score):
     """
 
     def metric(self, n_mc_samples=100):
-        grads = np.stack([self.d_score(Y) for Y in self.sample(n_mc_samples)])
-        return np.mean(np.einsum("sik,sij->sijk", grads, grads), axis=0)
+        """Estimate each row's Fisher information by averaging score outer products."""
+        # Keep a single sampling call so the sequence of random draws is unchanged.
+        # Only the running sum needs to survive from one draw to the next.
+        total = None
+        count = 0
+        for Y in self.sample(n_mc_samples):
+            grad = np.asarray(self.d_score(Y))
+            if total is None:
+                n_rows, n_params = grad.shape
+                # Match np.mean: integer inputs yield float64 and float16
+                # inputs accumulate in float32 before casting back.
+                dtype = grad.dtype if grad.dtype.kind in "fc" else np.dtype(float)
+                total = np.zeros(
+                    (n_rows, n_params, n_params),
+                    dtype=np.promote_types(dtype, np.float32),
+                )
+            elif grad.shape != total.shape[:2]:
+                raise ValueError("All score gradients must have the same shape")
+            elif grad.dtype != dtype:
+                dtype = np.result_type(dtype, grad.dtype)
+                total = total.astype(dtype, copy=False)
+            total += np.einsum("ij,ik->ijk", grad, grad)
+            count += 1
+
+        if total is None:
+            raise ValueError("The Monte Carlo metric requires at least one draw")
+        total /= count
+        return total.astype(dtype, copy=False)
 
     # autofit method from d_score?
 

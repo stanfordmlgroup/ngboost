@@ -10,6 +10,7 @@
 
 ### New features
 
+* Training uses less memory for distributions that estimate Fisher information by sampling, including `BetaBinomialEstN` and `NegativeBinomial`. No code changes are needed.
 * `predict`, `pred_dist` and `predict_proba` are about twice as fast with the default tree base learners, and faster still for a few rows. ngboost now checks `X` once for each call, and not once for each tree. The predictions do not change. There is no speedup for `X` with NaN, sparse `X`, other base learners or the `staged_` methods (PR #462)
 
 ### Bug fixes

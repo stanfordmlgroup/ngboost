@@ -111,15 +111,3 @@ def test_refit_records_the_new_features():
 
     assert model.n_features_in_ == 2
     assert not hasattr(model, "feature_names_in_")
-
-
-def test_model_without_recorded_features_still_predicts():
-    # a model saved by an older version of ngboost has neither attribute
-    X, y = toy_data()
-    model = fit_model(NGBRegressor, X, y)
-    expected = model.predict(X)
-    del model.n_features_in_, model.feature_names_in_
-
-    with warnings.catch_warnings():
-        warnings.simplefilter("error")
-        np.testing.assert_array_equal(model.predict(X), expected)

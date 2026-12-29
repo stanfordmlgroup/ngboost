@@ -2,7 +2,7 @@
 
 # pylint: disable=too-many-arguments
 import numpy as np
-from sklearn.base import BaseEstimator, ClassifierMixin
+from sklearn.base import ClassifierMixin
 from sklearn.preprocessing import LabelEncoder
 from sklearn.utils import check_array
 
@@ -20,7 +20,7 @@ from ngboost.ngboost import NGBoost
 from ngboost.scores import LogScore
 
 
-class NGBRegressor(NGBoost, BaseEstimator):
+class NGBRegressor(NGBoost):
     """
     Constructor for NGBoost regression models.
 
@@ -115,7 +115,7 @@ class NGBRegressor(NGBoost, BaseEstimator):
         return self.Dist
 
 
-class NGBClassifier(ClassifierMixin, NGBoost, BaseEstimator):
+class NGBClassifier(ClassifierMixin, NGBoost):
     """
     Constructor for NGBoost classification models.
 
@@ -315,7 +315,7 @@ class NGBClassifier(ClassifierMixin, NGBoost, BaseEstimator):
         ]
 
 
-class NGBSurvival(NGBoost, BaseEstimator):
+class NGBSurvival(NGBoost):
     """
     Constructor for NGBoost survival models.
 
@@ -458,10 +458,12 @@ class NGBSurvival(NGBoost, BaseEstimator):
                                     validation-set event idicators, in numeric format if any
         """
 
-        X = check_array(X, accept_sparse=True)
+        # Reject NaN and infinity here, but pass X on unchanged, so that
+        # NGBoost.fit can read the feature names
+        check_array(X, accept_sparse=True)
 
         if X_val is not None:
-            X_val = check_array(X_val, accept_sparse=True)
+            check_array(X_val, accept_sparse=True)
 
         return super().fit(
             X,

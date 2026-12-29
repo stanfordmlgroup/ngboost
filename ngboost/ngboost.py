@@ -7,10 +7,11 @@
 import numpy as np
 from joblib import Parallel, delayed
 from scipy.sparse import issparse
-from sklearn.base import clone
+from sklearn.base import BaseEstimator, clone
 from sklearn.model_selection import train_test_split
 from sklearn.tree import DecisionTreeRegressor, ExtraTreeRegressor
-from sklearn.utils import check_array, check_random_state, check_X_y
+from sklearn.utils import check_array, check_random_state
+from sklearn.utils.validation import validate_data
 
 from ngboost.distns import MultivariateNormal, Normal, k_categorical
 from ngboost.distns.utils import fit_marginal
@@ -43,7 +44,7 @@ def _validate_sample_weight(sample_weight, X, input_name="sample_weight"):
     return sample_weight
 
 
-class NGBoost:
+class NGBoost(BaseEstimator):
     """
     Constructor for all NGBoost models.
 
@@ -128,7 +129,6 @@ class NGBoost:
         self.verbose = verbose
         self.verbose_eval = verbose_eval
         self.init_params = None
-        self.n_features = None
         self.base_models = []
         self.scalings = []
         self.col_idxs = []
@@ -186,6 +186,16 @@ class NGBoost:
 
     def fit_init_params_to_marginal(self, Y, sample_weight=None, iters=1000):
         self.init_params = fit_marginal(self.Manifold, Y, sample_weight)
+
+    def _validate_X(self, X):
+        """Check X for prediction, with the number and names of its features."""
+        return validate_data(
+            self,
+            X,
+            reset=False,
+            accept_sparse=True,
+            ensure_all_finite="allow-nan",
+        )
 
     def pred_param(self, X, max_iter=None):
         m, n = X.shape
@@ -538,17 +548,18 @@ class NGBoost:
         if Y is None:
             raise ValueError("y cannot be None")
 
-        X, Y = check_X_y(
+        # the first call records the features, later calls must have the same ones
+        X, Y = validate_data(
+            self,
             X,
             Y,
+            reset=self.init_params is None,
             accept_sparse=True,
             ensure_all_finite="allow-nan",
             multi_output=self.multi_output,
             y_numeric=True,
         )
         sample_weight = _validate_sample_weight(sample_weight, X)
-
-        self.n_features = X.shape[1]
 
         loss_list = []
         if self.init_params is None:
@@ -557,9 +568,11 @@ class NGBoost:
         params = self.pred_param(X)
 
         if X_val is not None and Y_val is not None:
-            X_val, Y_val = check_X_y(
+            X_val, Y_val = validate_data(
+                self,
                 X_val,
                 Y_val,
+                reset=False,
                 accept_sparse=True,
                 ensure_all_finite="allow-nan",
                 multi_output=self.multi_output,
@@ -787,7 +800,7 @@ class NGBoost:
             A NGBoost distribution object
         """
 
-        X = check_array(X, accept_sparse=True, ensure_all_finite="allow-nan")
+        X = self._validate_X(X)
 
         params = np.asarray(self.pred_param(X, max_iter))
         dist = self._dist_class(params.T)
@@ -805,7 +818,7 @@ class NGBoost:
         Output:
             A list of NGBoost distribution objects, one per boosting stage up to max_iter
         """
-        X = check_array(X, accept_sparse=True, ensure_all_finite="allow-nan")
+        X = self._validate_X(X)
         predictions = []
         if max_iter == 0:
             return predictions
@@ -836,8 +849,6 @@ class NGBoost:
         Output:
             Numpy array of the estimates of Y
         """
-
-        X = check_array(X, accept_sparse=True, ensure_all_finite="allow-nan")
 
         return self.pred_dist(X, max_iter=max_iter).predict()
 
@@ -910,6 +921,6 @@ class NGBoost:
 
     def _get_feature_importance(self, tree, tree_index):
         tree_feature_importance = getattr(tree, "feature_importances_")
-        total_feature_importance = np.zeros(self.n_features)
+        total_feature_importance = np.zeros(self.n_features_in_)
         total_feature_importance[self.col_idxs[tree_index]] = tree_feature_importance
         return total_feature_importance

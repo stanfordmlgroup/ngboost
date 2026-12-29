@@ -70,13 +70,8 @@ def k_categorical(K):
             # of distributions, would be more readable imo
 
         def fit(Y, sample_weight=None):
-            labels, inverse = np.unique(Y, return_inverse=True)
-            if len(labels) < K:
-                # The validation split can leave an encoded class out of training.
-                if not np.isin(labels, np.arange(K)).all():
-                    raise ValueError(f"Missing classes require labels in 0..{K - 1}")
-                inverse = labels.astype(np.intp)[inverse]
-            n = np.bincount(inverse.ravel(), weights=sample_weight, minlength=K)
+            # Keep the slot of any class removed by the validation split.
+            n = np.bincount(Y, weights=sample_weight, minlength=K)
             # A class with no weight must not give an infinite initial parameter.
             n = np.maximum(n, np.finfo(float).eps)
             p = n / n.sum()

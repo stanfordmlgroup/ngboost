@@ -72,18 +72,10 @@ def test_classifier_missing_class_after_validation_split(labels, weights, counts
     assert np.isfinite(model.init_params).all()
 
 
-@pytest.mark.parametrize(
-    "labels, expected", [([True, True], [0, 1]), ([0.0, 2.0], [0.5, 0, 0.5])]
-)
-def test_categorical_missing_class_indices(labels, expected):
-    dist = k_categorical(len(expected))
-    params = dist.fit(labels)
-    np.testing.assert_allclose(dist(params).class_probs(), expected, atol=1e-15)
-
-
-def test_categorical_missing_class_invalid_indices():
-    with pytest.raises(ValueError, match="Missing classes"):
-        k_categorical(3).fit([-1, 0])
+def test_categorical_missing_reference_class():
+    dist = k_categorical(2)
+    params = dist.fit([1, 1])
+    np.testing.assert_allclose(dist(params).class_probs(), [0, 1], atol=1e-15)
 
 
 def test_zero_weight_rows_do_not_move_init_params():

@@ -1,9 +1,17 @@
 # pylint: disable=redefined-outer-name,wrong-import-position
+import sys
+from importlib import import_module
+
 import numpy as np
 import pytest
 from sklearn.datasets import load_breast_cancer, load_diabetes
 
-shap = pytest.importorskip("shap")
+# The development dependencies install shap on Python 3.12 and later. There, a
+# missing shap must fail and not skip, so that CI always runs these tests.
+if sys.version_info >= (3, 12):
+    shap = import_module("shap")
+else:
+    shap = pytest.importorskip("shap")
 
 from ngboost import NGBClassifier, NGBRegressor  # noqa: E402
 

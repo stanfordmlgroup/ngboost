@@ -10,7 +10,16 @@ from ngboost.scores import CRPScore, LogScore
 
 class CategoricalLogScore(LogScore):
     def score(self, Y):
-        return -np.log(self.probs[Y, range(len(Y))])
+        probs = self.probs[Y, np.arange(len(Y))]
+        # Softmax can round tiny probabilities to zero or lose precision
+        # before they reach zero. Recompute only those rows in log space.
+        tiny = probs < np.finfo(probs.dtype).tiny
+        log_probs = np.empty_like(probs)
+        np.log(probs, out=log_probs, where=~tiny)
+        if np.any(tiny):
+            tail = sp.special.log_softmax(self.logits[:, tiny], axis=0)
+            log_probs[tiny] = tail[np.asarray(Y)[tiny], np.arange(tail.shape[1])]
+        return -log_probs
 
     def d_score(self, Y):
         return (self.probs.T - np.eye(self.K_)[Y])[:, 1 : self.K_]

@@ -16,6 +16,7 @@
 
 * `fit` now uses `sample_weight` when it fits the starting distribution. Before, it ignored the weights, so rows with zero weight still changed the predictions. `Normal`, `NormalFixedVar`, `NormalFixedMean`, `LogNormal`, `Exponential`, `HalfNormal`, `Laplace`, `Poisson`, `Weibull`, `MultivariateNormal`, `Bernoulli` and `k_categorical` use the weights in full. The other distributions, and custom distributions whose `fit` has no `sample_weight` argument, leave out the rows with zero weight but ignore the other weights. Results change for fits with weights that are not all equal (issue #435, PR #451)
 * `NGBSurvival.fit` now accepts a list for the times `T`, which failed with an `AttributeError`. If the event indicators `E` and `T` have different lengths, it now raises a `ValueError`. Before, an `E` of length 1 was applied to all the rows without an error (PR #458)
+* scikit-learn 1.6 and later now sees `NGBRegressor` as a regressor. `is_regressor` returned `False` for it, so `VotingRegressor` and `StackingRegressor` refused it with a `ValueError`. `NGBRegressor.score` does not change: it is still the negative mean score and not R² (issue #482, PR #499)
 
 ### Documentation and CI
 

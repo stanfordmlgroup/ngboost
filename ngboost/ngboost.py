@@ -10,7 +10,13 @@ from scipy.sparse import issparse
 from sklearn.base import clone
 from sklearn.model_selection import train_test_split
 from sklearn.tree import DecisionTreeRegressor, ExtraTreeRegressor
-from sklearn.utils import check_array, check_random_state, check_X_y
+from sklearn.utils import (
+    check_array,
+    check_consistent_length,
+    check_random_state,
+    check_X_y,
+    column_or_1d,
+)
 
 from ngboost.distns import MultivariateNormal, Normal, k_categorical
 from ngboost.distns.utils import fit_marginal
@@ -767,11 +773,17 @@ class NGBoost:
         Parameters:
             X         : DataFrame object or List or
                         numpy array of predictors (n x p) in numeric format.
-            Y         : numpy array of outcomes (n)
+            Y         : outcomes of shape (n,) or (n, 1) for a single output,
+                        or (n, k) for k outputs
 
         Output:
             A float, the negative of the average score
         """
+        check_consistent_length(X, Y)
+        if not self.multi_output:
+            # As in fit, use a vector. A column would broadcast against the
+            # predicted parameters and score all n x n pairs of rows.
+            Y = column_or_1d(Y)
         return -self.Manifold(self.pred_dist(X)._params).total_score(Y)
 
     def pred_dist(self, X, max_iter=None):

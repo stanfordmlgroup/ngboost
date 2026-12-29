@@ -82,9 +82,6 @@ class Normal(RegressionDistn):
             s = np.sqrt(np.average((Y - m) ** 2, weights=sample_weight))
         return np.array([m, np.log(s)])
 
-    def sample(self, m):
-        return np.array([self.rvs() for i in range(m)])
-
     @property
     def params(self):
         return {"loc": self.loc, "scale": self.scale}

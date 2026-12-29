@@ -307,7 +307,7 @@ def MultivariateNormal(k):
         def rvs(self, n):
             return [self.rv() for _ in range(n)]
 
-        def sample(self, n):
+        def sample(self, n):  # pylint: disable=arguments-renamed
             return self.rvs(n)
 
         @property

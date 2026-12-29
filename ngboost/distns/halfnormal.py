@@ -45,9 +45,6 @@ class HalfNormal(RegressionDistn):
         _loc, scale = dist.fit(Y, floc=0)  # loc held constant
         return np.array([np.log(scale)])
 
-    def sample(self, m):
-        return np.array([self.dist.rvs() for i in range(m)])
-
     @property
     def params(self):
         return {"loc": np.zeros(shape=self.scale.shape), "scale": self.scale}

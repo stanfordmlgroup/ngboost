@@ -81,6 +81,9 @@ class RegressionDistn(Distn):
     def predict(self):  # predictions for regression are typically conditional means
         return self.mean()
 
+    def sample(self, m):  # m draws for each row, from the scipy.stats object
+        return np.array([self.dist.rvs() for _ in range(m)])
+
 
 class ClassificationDistn(Distn):
     """

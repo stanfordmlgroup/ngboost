@@ -56,9 +56,6 @@ class Weibull(RegressionDistn):
         shape, _loc, scale = dist.fit(Y, floc=0)  # hold loc constant
         return np.array([np.log(shape), np.log(scale)])
 
-    def sample(self, m):
-        return np.array([self.dist.rvs() for i in range(m)])
-
     @property
     def params(self):
         return {"shape": self.shape, "scale": self.scale}

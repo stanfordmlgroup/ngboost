@@ -129,7 +129,6 @@ class NGBoost(BaseEstimator):
         self.verbose = verbose
         self.verbose_eval = verbose_eval
         self.init_params = None
-        self.n_features = None
         self.base_models = []
         self.scalings = []
         self.col_idxs = []
@@ -190,11 +189,13 @@ class NGBoost(BaseEstimator):
 
     def _validate_X(self, X):
         """Check X for prediction, with the number and names of its features."""
-        params = {"accept_sparse": True, "ensure_all_finite": "allow-nan"}
-        if not hasattr(self, "n_features_in_"):
-            # a model saved by an older version did not record its features
-            return check_array(X, **params)
-        return validate_data(self, X, reset=False, **params)
+        return validate_data(
+            self,
+            X,
+            reset=False,
+            accept_sparse=True,
+            ensure_all_finite="allow-nan",
+        )
 
     def pred_param(self, X, max_iter=None):
         m, n = X.shape
@@ -560,8 +561,6 @@ class NGBoost(BaseEstimator):
         )
         sample_weight = _validate_sample_weight(sample_weight, X)
 
-        self.n_features = X.shape[1]
-
         loss_list = []
         if self.init_params is None:
             self.fit_init_params_to_marginal(Y, sample_weight=sample_weight)
@@ -922,6 +921,6 @@ class NGBoost(BaseEstimator):
 
     def _get_feature_importance(self, tree, tree_index):
         tree_feature_importance = getattr(tree, "feature_importances_")
-        total_feature_importance = np.zeros(self.n_features)
+        total_feature_importance = np.zeros(self.n_features_in_)
         total_feature_importance[self.col_idxs[tree_index]] = tree_feature_importance
         return total_feature_importance

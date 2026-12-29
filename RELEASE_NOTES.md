@@ -19,6 +19,7 @@
 
 ### Documentation and CI
 
+* Add tests for `ngboost.evaluation` (calibration and the plots), which had no test coverage. The installed ngboost package does not change (issue #492, PR #502)
 * Raise the minimum versions of the development tools to black 26.10.1, pytest 9.0.3 and pylint 4.0.9, which have security fixes. Contributors run `make install` again. The installed ngboost package does not change (PR #477)
 * CI now runs the SHAP tests on Python 3.12 and later. Before, it always skipped them, because `shap` was not in the development dependencies. Contributors run `make install` again (issue #491, PR #495)
 

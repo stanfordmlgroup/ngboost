@@ -34,3 +34,21 @@ jobs:
         run: make lint
       - name: Run tests
         run: make test
+
+  # Checks the minimum versions in pyproject.toml. The build job above only
+  # tests the newest versions of the dependencies.
+  lowest-versions:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Python 3.10
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+      - name: Install the lowest versions that the dependencies allow
+        run: |
+          pip install uv
+          uv pip install --system --resolution lowest-direct --only-binary :all: --no-binary ngboost .
+          uv pip install --system pytest pandas
+      - name: Run tests
+        run: pytest --slow

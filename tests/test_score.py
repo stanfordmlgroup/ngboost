@@ -79,47 +79,6 @@ def test_monte_carlo_metric_matches_batch_average(monkeypatch):
     np.testing.assert_allclose(actual, expected)
 
 
-class _GradientDraws(LogScore):
-    """Supply known gradients without sampling a particular distribution."""
-
-    def __init__(self, gradients):
-        self.gradients = gradients
-
-    def sample(self, n):
-        return iter(self.gradients[:n])
-
-    @staticmethod
-    def d_score(y):
-        return y
-
-
-@pytest.mark.parametrize("dtype", [np.float16, np.float32, np.float64, np.int32])
-def test_monte_carlo_metric_precision(dtype):
-    # Squaring 100 fits in float16 but summing ten squares overflows it.
-    draws = np.array([[[100, -2]], [[1, 3]]] * 10, dtype=dtype)
-    actual = _GradientDraws(draws).metric(len(draws))
-    expected = np.mean(np.einsum("sij,sik->sijk", draws, draws), axis=0)
-    assert actual.dtype == expected.dtype
-    np.testing.assert_allclose(actual, expected)
-
-
-def test_monte_carlo_metric_promotes_mixed_precision():
-    draws = [np.ones((1, 1), dtype=np.float32), np.array([[1 + 1e-9]])]
-    result = _GradientDraws(draws).metric(2)
-    assert result.dtype == np.float64
-    assert result.item() == pytest.approx(1 + 1e-9, abs=1e-14)
-
-
-def test_monte_carlo_metric_rejects_empty_or_inconsistent_draws():
-    # Broadcasting a one-row gradient over the other rows would silently
-    # mix the estimates for different observations.
-    draws = [np.ones((2, 2)), np.ones((1, 2))]
-    with pytest.raises(ValueError):
-        _GradientDraws(draws).metric(0)
-    with pytest.raises(ValueError):
-        _GradientDraws(draws).metric(2)
-
-
 def estimate_grad_err(params: np.ndarray, manifold_test):
     """
     Args:

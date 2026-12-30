@@ -21,6 +21,7 @@
 
 * Raise the minimum versions of the development tools to black 26.10.1, pytest 9.0.3 and pylint 4.0.9, which have security fixes. Contributors run `make install` again. The installed ngboost package does not change (PR #477)
 * CI now runs the SHAP tests on Python 3.12 and later. Before, it always skipped them, because `shap` was not in the development dependencies. Contributors run `make install` again (issue #491, PR #495)
+* Add tests for `BetaBinomial` and `BetaBinomialEstN`: the scores and means are checked against `scipy.stats.betabinom`, along with the starting `fit`, sampling and the fixed-`n` subclass from the docs. The test coverage of `betabinomial.py` goes from 43% to 96% (issue #492)
 
 ## Version 0.7.1
 

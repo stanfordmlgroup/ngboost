@@ -68,7 +68,7 @@ class Score:
             pass
 
         # Fall back to robust per-sample computation
-        result = np.zeros_like(grad)
+        result = np.zeros(grad.shape)  # float64, also when grad has integers
         for i in range(n_samples):
             try:
                 result[i] = np.linalg.solve(metric[i], grad[i])

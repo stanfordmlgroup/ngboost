@@ -11,6 +11,7 @@ from sklearn.base import clone
 from sklearn.model_selection import train_test_split
 from sklearn.tree import DecisionTreeRegressor, ExtraTreeRegressor
 from sklearn.utils import check_array, check_random_state, check_X_y
+from sklearn.utils.validation import check_is_fitted
 
 from ngboost.distns import MultivariateNormal, Normal, k_categorical
 from ngboost.distns.utils import fit_marginal
@@ -182,12 +183,13 @@ class NGBoost:
     def __sklearn_is_fitted__(self):
         # check_is_fitted (used by Pipeline.predict) otherwise looks for
         # attributes that end in "_", and a fitted model has none of those
-        return bool(getattr(self, "base_models", None))
+        return getattr(self, "init_params", None) is not None
 
     def fit_init_params_to_marginal(self, Y, sample_weight=None, iters=1000):
         self.init_params = fit_marginal(self.Manifold, Y, sample_weight)
 
     def pred_param(self, X, max_iter=None):
+        check_is_fitted(self)
         m, n = X.shape
         params = np.ones((m, self.Manifold.n_params)) * self.init_params
         # By default each base learner checks its own input. When all of them are scikit-learn
@@ -483,13 +485,15 @@ class NGBoost:
         if self.early_stopping_rounds is not None:
             early_stopping_rounds = self.early_stopping_rounds
             if X_val is None and Y_val is None:
-                print(
-                    f"early_stopping_rounds is set to {early_stopping_rounds} but no validation set is provided creating val set with {self.validation_fraction} of the training data"
-                )
-                if sample_weight is None:
+                if self.verbose:
                     print(
-                        "Creating validation set without sample weight similar to the training data"
+                        f"early_stopping_rounds is set to {early_stopping_rounds} but no validation set is provided creating val set with {self.validation_fraction} of the training data"
                     )
+                if sample_weight is None:
+                    if self.verbose:
+                        print(
+                            "Creating validation set without sample weight similar to the training data"
+                        )
                     X, X_val, Y, Y_val = train_test_split(
                         X,
                         Y,
@@ -498,9 +502,10 @@ class NGBoost:
                     )
 
                 else:
-                    print(
-                        "Creating validation set with sample weight similar to the training data"
-                    )
+                    if self.verbose:
+                        print(
+                            "Creating validation set with sample weight similar to the training data"
+                        )
                     (
                         X,
                         X_val,
@@ -525,7 +530,8 @@ class NGBoost:
                         "sample weights mismatch between training and validation data check and pass the appropriate val_sample_weights"
                     )
 
-                print("Using passed validation data to check for early stopping.")
+                if self.verbose:
+                    print("Using passed validation data to check for early stopping.")
 
             else:
                 if (X_val is not None and Y_val is None) or (
@@ -805,6 +811,7 @@ class NGBoost:
         Output:
             A list of NGBoost distribution objects, one per boosting stage up to max_iter
         """
+        check_is_fitted(self)
         X = check_array(X, accept_sparse=True, ensure_all_finite="allow-nan")
         predictions = []
         if max_iter == 0:

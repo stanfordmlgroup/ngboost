@@ -5,6 +5,7 @@ import numpy as np
 from sklearn.base import BaseEstimator, ClassifierMixin
 from sklearn.preprocessing import LabelEncoder
 from sklearn.utils import check_array
+from sklearn.utils.validation import check_is_fitted
 
 from ngboost.distns import (
     Bernoulli,
@@ -273,9 +274,11 @@ class NGBClassifier(ClassifierMixin, NGBoost, BaseEstimator):
         return self
 
     def predict(self, X, max_iter=None):
+        check_is_fitted(self)
         return self.classes_[super().predict(X, max_iter=max_iter)]
 
     def staged_predict(self, X, max_iter=None):
+        check_is_fitted(self)
         return [
             self.classes_[pred] for pred in super().staged_predict(X, max_iter=max_iter)
         ]
@@ -283,6 +286,7 @@ class NGBClassifier(ClassifierMixin, NGBoost, BaseEstimator):
     def score(self, X, Y):  # for sklearn
         # Call NGBoost.score directly: super() would reach ClassifierMixin.score,
         # which returns accuracy.
+        check_is_fitted(self)
         return NGBoost.score(self, X, self._le.transform(Y))
 
     def predict_proba(self, X, max_iter=None):
@@ -296,6 +300,7 @@ class NGBClassifier(ClassifierMixin, NGBoost, BaseEstimator):
         Output:
             Numpy array of the estimates of P(Y=k|X=x). Will have shape (n, K)
         """
+        check_is_fitted(self)
         return self.pred_dist(X, max_iter=max_iter).class_probs()
 
     def staged_predict_proba(self, X, max_iter=None):
@@ -310,6 +315,7 @@ class NGBClassifier(ClassifierMixin, NGBoost, BaseEstimator):
             A list of of the estimates of P(Y=k|X=x) of shape (n, K),
             one per boosting stage up to max_iter
         """
+        check_is_fitted(self)
         return [
             dist.class_probs() for dist in self.staged_pred_dist(X, max_iter=max_iter)
         ]

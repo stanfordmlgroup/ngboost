@@ -9,3 +9,5 @@ pandas
 seaborn
 shap
 skops>=0.16
+pillow>=13.0.0
+filelock>=4.3.0

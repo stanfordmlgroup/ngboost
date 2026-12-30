@@ -34,3 +34,5 @@ jobs:
         run: make lint
       - name: Run tests
         run: make test
+      - name: Run examples
+        run: make examples

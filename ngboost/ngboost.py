@@ -663,10 +663,11 @@ class NGBoost:
 
     def _set_base_params(self, parameters):
         if not isinstance(self.Base, (list, tuple)):
+            self.Base = clone(self.Base)
             self.Base.set_params(**parameters)
             return
 
-        base_learners = list(self.Base)
+        base_learners = [clone(learner) for learner in self.Base]
         for key, value in parameters.items():
             index, delim, sub_key = key.partition("__")
             try:

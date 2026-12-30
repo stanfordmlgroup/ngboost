@@ -30,6 +30,7 @@ from ngboost.distns import (
 )
 from ngboost.distns.normal import NormalFixedVar
 from ngboost.helpers import Y_from_censored
+from ngboost.learners import default_tree_learner
 from ngboost.scores import CRPScore, LogScore
 
 
@@ -745,6 +746,14 @@ def test_single_base_nested_set_params_updates_base():
     assert ngb.Base.max_depth == 4
     assert not hasattr(ngb, "Base__max_depth")
 
+
+def test_nested_set_params_does_not_mutate_default_base():
+    ngb = NGBRegressor(n_estimators=1, verbose=False)
+    ngb.set_params(Base__max_depth=7)
+
+    assert ngb.Base.max_depth == 7
+    assert NGBRegressor(verbose=False).Base.max_depth == 3
+    assert default_tree_learner.max_depth == 3
 
 def test_sequence_base_nested_set_params_updates_element():
     ngb = NGBRegressor(

@@ -60,6 +60,25 @@ def sample_metric(manifold_obj, n_mc_samples=1000):
     return np.mean(np.einsum("sik,sij->sijk", grads, grads), axis=0)
 
 
+def test_monte_carlo_metric_matches_batch_average(monkeypatch):
+    # Compare the same count draws and check the sampler is called just once.
+    params = np.log([[2, 3, 5], [4, 2, 1], [5, 7, 9]])
+    dist = manifold(LogScore, BetaBinomialEstN)(params)
+    draws = np.array([[0, 1, 7], [2, 3, 9], [5, 2, 8], [1, 4, 6]])
+    calls = []
+
+    def sample(n):
+        calls.append(n)
+        return draws[:n]
+
+    monkeypatch.setattr(dist, "sample", sample)
+    actual = LogScore.metric(dist, len(draws))
+    assert calls == [len(draws)]
+    grads = np.stack([dist.d_score(y) for y in draws])
+    expected = np.einsum("sij,sik->ijk", grads, grads) / len(draws)
+    np.testing.assert_allclose(actual, expected)
+
+
 def estimate_grad_err(params: np.ndarray, manifold_test):
     """
     Args:

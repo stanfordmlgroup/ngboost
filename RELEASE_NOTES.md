@@ -21,6 +21,7 @@
 
 * Raise the minimum versions of the development tools to black 26.10.1, pytest 9.0.3 and pylint 4.0.9, which have security fixes. Contributors run `make install` again. The installed ngboost package does not change (PR #477)
 * CI now runs the SHAP tests on Python 3.12 and later. Before, it always skipped them, because `shap` was not in the development dependencies. Contributors run `make install` again (issue #491, PR #495)
+* Raise the minimum versions that could not be installed or did not work: numpy 1.23 (matplotlib 3.10 needs it), scipy 1.8 (scipy 1.7 does not work with numpy 1.23) and tqdm 4.5 (`import ngboost.evaluation` failed with tqdm 4.4 and older). A new CI job tests the lowest versions on Python 3.10 (issue #489)
 
 ## Version 0.7.1
 

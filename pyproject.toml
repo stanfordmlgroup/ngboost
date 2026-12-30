@@ -19,14 +19,14 @@ scikit-learn = [
     {version = ">=1.8.0,<2.0", markers = "python_version >= '3.14'"}
 ]
 numpy = [
-    {version = ">=1.21.2", markers = "python_version < '3.13'"},
+    {version = ">=1.23", markers = "python_version < '3.13'"},
     {version = ">=2.1.0", markers = "python_version >= '3.13'"}
 ]
 scipy = [
-    {version = ">=1.7.2", markers = "python_version < '3.13'"},
+    {version = ">=1.8", markers = "python_version < '3.13'"},
     {version = ">=1.14.1", markers = "python_version >= '3.13'"}
 ]
-tqdm = ">=4.3"
+tqdm = ">=4.5"
 lifelines = ">=0.25"
 sympy = ">=1.12"
 joblib = ">=1.2"

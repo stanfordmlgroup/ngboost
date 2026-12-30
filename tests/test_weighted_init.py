@@ -27,7 +27,8 @@ from ngboost.distns.normal import NormalFixedMean, NormalFixedVar
         (NormalFixedMean, lambda rng, n: rng.normal(size=n), 1e-10),
         (LogNormal, lambda rng, n: rng.lognormal(size=n), 1e-10),
         (Exponential, lambda rng, n: rng.exponential(size=n), 1e-10),
-        (HalfNormal, lambda rng, n: np.abs(rng.normal(size=n)), 1e-10),
+        # scipy before 1.12 fits HalfNormal without weights numerically
+        (HalfNormal, lambda rng, n: np.abs(rng.normal(size=n)), 1e-4),
         (Laplace, lambda rng, n: rng.laplace(size=n), 1e-10),
         # the unweighted fits of Poisson and Weibull are numerical
         (Poisson, lambda rng, n: rng.poisson(3.0, size=n).astype(float), 1e-6),

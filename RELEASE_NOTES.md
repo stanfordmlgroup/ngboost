@@ -21,6 +21,7 @@
 
 * Raise the minimum versions of the development tools to black 26.10.1, pytest 9.0.3 and pylint 4.0.9, which have security fixes. Contributors run `make install` again. The installed ngboost package does not change (PR #477)
 * CI now runs the SHAP tests on Python 3.12 and later. Before, it always skipped them, because `shap` was not in the development dependencies. Contributors run `make install` again (issue #491, PR #495)
+* Add tests for the SymPy distribution factory: mixture scores on the logsumexp path are checked against `scipy` and finite differences, along with the Piecewise helper and the input checks of `make_sympy_log_score` and `make_distribution`. The test coverage of `distns/sympy_utils.py` goes from 80% to 94% (issue #492)
 
 ## Version 0.7.1
 

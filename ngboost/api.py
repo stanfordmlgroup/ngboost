@@ -2,7 +2,7 @@
 
 # pylint: disable=too-many-arguments
 import numpy as np
-from sklearn.base import BaseEstimator, ClassifierMixin
+from sklearn.base import BaseEstimator, ClassifierMixin, RegressorMixin
 from sklearn.preprocessing import LabelEncoder
 from sklearn.utils import check_array
 
@@ -20,7 +20,7 @@ from ngboost.ngboost import NGBoost
 from ngboost.scores import LogScore
 
 
-class NGBRegressor(NGBoost, BaseEstimator):
+class NGBRegressor(RegressorMixin, NGBoost, BaseEstimator):
     """
     Constructor for NGBoost regression models.
 
@@ -104,6 +104,11 @@ class NGBRegressor(NGBoost, BaseEstimator):
         )
 
         self._estimator_type = "regressor"
+
+    def score(self, X, Y):
+        # Call NGBoost.score directly: super() would reach RegressorMixin.score,
+        # which returns R^2 instead of the negative mean scoring rule.
+        return NGBoost.score(self, X, Y)
 
     def _make_dist_class(self):
         assert issubclass(

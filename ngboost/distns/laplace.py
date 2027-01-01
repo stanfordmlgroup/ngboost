@@ -14,7 +14,7 @@ def _weighted_median(Y, sample_weight):
     y, cum = Y[keep][order], np.cumsum(sample_weight[keep][order])
     half = cum[-1] / 2
     i = np.searchsorted(cum, half)
-    if np.isclose(cum[i], half) and i + 1 < len(y):
+    if np.isclose(cum[i], half, atol=0) and i + 1 < len(y):
         return (y[i] + y[i + 1]) / 2
     return y[i]
 

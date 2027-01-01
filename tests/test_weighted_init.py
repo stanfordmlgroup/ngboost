@@ -122,3 +122,10 @@ def test_survival_init_params_use_weights():
     }
     model = NGBSurvival(**options).fit(X, T, E, sample_weight=weights)
     np.testing.assert_allclose(model.init_params, LogNormal.fit(T[:100]))
+
+
+def test_laplace_weighted_median_is_scale_invariant():
+    Y = np.array([1.0, 2.0, 100.0])
+    unit = Laplace.fit(Y, sample_weight=np.array([1.0, 1.0, 1.0]))
+    tiny = Laplace.fit(Y, sample_weight=np.array([1e-9, 1e-9, 1e-9]))
+    np.testing.assert_allclose(tiny, unit, rtol=1e-12, atol=1e-12)

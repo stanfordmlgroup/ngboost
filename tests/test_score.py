@@ -286,6 +286,17 @@ def test_dists_metric(dist_score_pair: DistScore, seed: int):
     assert FI_err < 1e-1
 
 
+@pytest.mark.parametrize(
+    "dist", [LogitNormal, NegativeBinomial, BetaBinomial, BetaBinomialEstN]
+)
+def test_mc_metric_one_row(dist):
+    # the samplers of these distributions give a scalar per draw for one row
+    params = np.array([[0.3], [0.5], [2.5]])[: dist.n_params]
+    metric = manifold(LogScore, dist)(params).metric()
+    assert metric.shape == (1, dist.n_params, dist.n_params)
+    assert np.all(np.isfinite(metric))
+
+
 @pytest.mark.parametrize("dist", [Exponential, LogNormal])
 @pytest.mark.parametrize("event", [False, True])
 def test_survival_logscore_tails(dist, event):  # pylint: disable=too-many-locals

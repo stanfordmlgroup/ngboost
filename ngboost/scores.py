@@ -89,7 +89,10 @@ class LogScore(Score):
     """
 
     def metric(self, n_mc_samples=100):
-        grads = np.stack([self.d_score(Y) for Y in self.sample(n_mc_samples)])
+        # a draw for one row can be a scalar, so keep one value per row
+        grads = np.stack(
+            [self.d_score(np.atleast_1d(Y)) for Y in self.sample(n_mc_samples)]
+        )
         return np.mean(np.einsum("sik,sij->sijk", grads, grads), axis=0)
 
     # autofit method from d_score?
